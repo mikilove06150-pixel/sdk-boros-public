@@ -70,17 +70,23 @@ export async function bulkSignWithAgentV2(params: {
     calldata: Hex;
   }[];
   agent?: Agent;
+  nonces?: bigint[];
 }) {
-  const { root, executeParams } = params;
+  const { root, executeParams, nonces } = params;
+
+  if (nonces !== undefined && nonces.length !== executeParams.length) {
+    throw new Error('nonces length must be equal to executeParams length');
+  }
+
   const messages: PendleSignTxStruct[] = [];
+  const baseNonce = Date.now() * 1000;
   for (let i = 0; i < executeParams.length; i++) {
-    const nonce = BigInt(Date.now());
+    const nonce = nonces?.[i] ?? BigInt(baseNonce + i);
     const message: PendleSignTxStruct = {
       account: AccountLib.pack(root, executeParams[i].accountId),
       connectionId: keccak256(executeParams[i].calldata),
       nonce,
     };
-    await new Promise((resolve) => setTimeout(resolve, 5));
     messages.push(message);
   }
   const calldatas = executeParams.map((param) => param.calldata);
@@ -94,17 +100,23 @@ export async function bulkSignWithAgent(params: {
   accountId: number;
   calldatas: Hex[];
   agent?: Agent;
+  nonces?: bigint[];
 }) {
-  const { root, accountId, calldatas } = params;
+  const { root, accountId, calldatas, nonces } = params;
+
+  if (nonces !== undefined && nonces.length !== calldatas.length) {
+    throw new Error('nonces length must be equal to calldatas length');
+  }
+
   const messages: PendleSignTxStruct[] = [];
+  const baseNonce = Date.now() * 1000;
   for (let i = 0; i < calldatas.length; i++) {
-    const nonce = BigInt(Date.now());
+    const nonce = nonces?.[i] ?? BigInt(baseNonce + i);
     const message: PendleSignTxStruct = {
       account: AccountLib.pack(root, accountId),
       connectionId: keccak256(calldatas[i]),
       nonce,
     };
-    await new Promise((resolve) => setTimeout(resolve, 5));
     messages.push(message);
   }
 
@@ -117,13 +129,14 @@ export async function signWithAgent(params: {
   accountId: number;
   calldata: Hex;
   agent?: Agent;
+  nonce?: bigint;
 }): Promise<SignedAgentExecution> {
   const { root, accountId, calldata } = params;
 
   const message: PendleSignTxStruct = {
     account: AccountLib.pack(root, accountId),
     connectionId: keccak256(calldata),
-    nonce: BigInt(Date.now()),
+    nonce: params.nonce ?? BigInt(Date.now() * 1000),
   };
 
   const agent = params.agent ?? getInternalAgent();

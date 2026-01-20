@@ -13,6 +13,7 @@ export type PlaceOrderParams = {
   limitTick?: number;
   slippage?: number;
   tif: TimeInForce;
+  nonces?: bigint[];
 };
 
 export type Orders = {
@@ -50,6 +51,7 @@ export type BulkOrderRequest = {
 };
 export type BulkPlaceOrderV5Params = {
   orderRequests: (SingleOrderRequest | BulkOrderRequest)[];
+  nonces?: bigint[];
 };
 
 export type BulkPlaceOrderV4Params = {
@@ -72,6 +74,7 @@ export type BulkPlaceOrderV4Params = {
     }[];
     slippage?: number;
   }[];
+  nonces?: bigint[];
 };
 
 export type BulkPlaceOrderV3Params = {
@@ -100,6 +103,7 @@ export type BulkPlaceOrderV2Params = {
   tif: TimeInForce;
   ammId?: number;
   slippage?: number;
+  nonces?: bigint[];
 };
 
 export type CancelOrdersParams = {
@@ -107,12 +111,14 @@ export type CancelOrdersParams = {
   marketId: number;
   cancelAll: boolean;
   orderIds: string[];
+  nonces?: bigint[];
 };
 
 export type PayTreasuryParams = {
   isCross: boolean;
   marketId: number;
   usdAmount: number;
+  nonces?: bigint[];
 };
 
 export type DepositParams = {
@@ -134,6 +140,7 @@ export type CashTransferParams = {
   marketId: number;
   isDeposit: boolean;
   amount: bigint;
+  nonces?: bigint[];
 };
 
 export type CloseActivePositionsParams = {
@@ -144,6 +151,7 @@ export type CloseActivePositionsParams = {
   limitTick: number;
   slippage?: number;
   tif: TimeInForce;
+  nonces?: bigint[];
 };
 
 export type UpdateSettingsParams = {

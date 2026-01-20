@@ -28,15 +28,18 @@ export class Agent {
     this.walletClient = createWalletClient({ account, transport: http(RPC_URL), chain: base });
   }
 
-  private async createApproveAgentMessage(userAddress: Address, expiry_s: number): Promise<ApproveAgentMessage> {
+  private async createApproveAgentMessage(
+    userAddress: Address,
+    expiry_s: number,
+    nonce?: bigint
+  ): Promise<ApproveAgentMessage> {
     const agentAddress = await this.getAddress();
-    const nonce = BigInt(Date.now());
     return {
       root: userAddress,
       accountId: 0,
       agent: agentAddress,
       expiry: BigInt(expiry_s),
-      nonce,
+      nonce: nonce ?? BigInt(Date.now() * 1000),
     };
   }
 
@@ -67,9 +70,9 @@ export class Agent {
     return { agent, privateKey };
   }
 
-  async approveAgent(userWalletClient: WalletClient, expiry_s: number): Promise<Hex> {
+  async approveAgent(userWalletClient: WalletClient, expiry_s: number, nonce?: bigint): Promise<Hex> {
     const userAddress = await getUserAddressFromWalletClient(userWalletClient);
-    const approveAgentStruct = await this.createApproveAgentMessage(userAddress, expiry_s);
+    const approveAgentStruct = await this.createApproveAgentMessage(userAddress, expiry_s, nonce);
     const approveSignature = await signApproveAgentMessage(userWalletClient, approveAgentStruct);
     return this.getApproveAgentData(approveAgentStruct, approveSignature);
   }

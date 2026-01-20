@@ -8,20 +8,20 @@ import { publicClient } from '../publicClient';
 export class AccManager {
   private static async createSetAccManagerMessage(
     userAddress: Address,
-    accManagerAddress: Address
+    accManagerAddress: Address,
+    nonce?: bigint
   ): Promise<SetAccManagerStruct> {
-    const nonce = BigInt(Date.now());
     return {
       root: userAddress,
       accountId: 0,
       accManager: accManagerAddress,
-      nonce,
+      nonce: nonce ?? BigInt(Date.now() * 1000),
     };
   }
 
-  static async setAccManager(userWalletClient: WalletClient, accManagerAddress: Address): Promise<Hex> {
+  static async setAccManager(userWalletClient: WalletClient, accManagerAddress: Address, nonce?: bigint): Promise<Hex> {
     const userAddress = await getUserAddressFromWalletClient(userWalletClient);
-    const setAccManagerStruct = await AccManager.createSetAccManagerMessage(userAddress, accManagerAddress);
+    const setAccManagerStruct = await AccManager.createSetAccManagerMessage(userAddress, accManagerAddress, nonce);
     const setAccManagerSignature = await signSetAccManagerMessage(userWalletClient, setAccManagerStruct);
     return AccManager.getSetAccManagerData(setAccManagerStruct, setAccManagerSignature);
   }

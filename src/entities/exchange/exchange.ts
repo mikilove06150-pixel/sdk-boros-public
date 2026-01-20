@@ -81,7 +81,7 @@ export class Exchange {
     return this.agent;
   }
 
-  async enterMarkets(cross: boolean, marketIds: number[]) {
+  async enterMarkets(cross: boolean, marketIds: number[], nonces?: bigint[]) {
     const marketIdsString = marketIds.map((marketId) => marketId.toString()).join(',');
     const { data: enterMarketsCalldataResponse } =
       await this.borosCoreSdk.calldata.calldataControllerGetEnterExitMarketsCalldata({
@@ -89,16 +89,17 @@ export class Exchange {
         marketIds: marketIdsString,
         isEnter: true,
       });
-    const enterMarketsResponses = await this.bulkSignAndExecute(enterMarketsCalldataResponse.calldatas as Hex[]);
+    const enterMarketsResponses = await this.bulkSignAndExecute(enterMarketsCalldataResponse.calldatas as Hex[], nonces);
     return enterMarketsResponses;
   }
 
-  async bulkSignAndExecute(calldatas: Hex[]) {
+  async bulkSignAndExecute(calldatas: Hex[], nonces?: bigint[]) {
     const signs = await bulkSignWithAgent({
       root: this.root,
       accountId: this.accountId,
       calldatas,
       agent: this.getAgentForSigning(),
+      nonces,
     });
     const { data: executeResponses } = await this.borosSendTxsBotSdk.agent.agentControllerBulkAgentDirectCallV2({
       datas: signs.map((sign) => ({
@@ -173,7 +174,7 @@ export class Exchange {
   }
 
   async placeOrder(params: PlaceOrderParams) {
-    const { marketAcc, marketId, side, size, limitTick, tif, slippage } = params;
+    const { marketAcc, marketId, side, size, limitTick, tif, slippage, nonces } = params;
     const { data: placeOrderCalldataResponse } =
       await this.borosCoreSdk.calldata.calldataControllerGetPlaceOrderCalldataV4({
         marketAcc,
@@ -186,7 +187,8 @@ export class Exchange {
       });
 
     const placeOrderResponses = await this.bulkSignAndExecute(
-      (placeOrderCalldataResponse as BulkAgentExecuteParamsResponseV2).calldatas as Hex[]
+      (placeOrderCalldataResponse as BulkAgentExecuteParamsResponseV2).calldatas as Hex[],
+      nonces
     );
 
     const placeOrderResponse = placeOrderResponses[placeOrderResponses.length - 1];
@@ -259,7 +261,7 @@ export class Exchange {
           };
         }),
       });
-    const responses = await this.bulkSignAndExecute(bulkPlaceOrderCalldataResponse.calldatas as Hex[]);
+    const responses = await this.bulkSignAndExecute(bulkPlaceOrderCalldataResponse.calldatas as Hex[], request.nonces);
     const parseSingleOrderResult = (index: number) => {
       const singleOrderRequest = request.orderRequests[index] as SingleOrderRequest;
       const orderResponse = responses[index];
@@ -384,7 +386,7 @@ export class Exchange {
               }))
           : undefined,
       });
-    const responses = await this.bulkSignAndExecute(bulkPlaceOrderCalldataResponse.calldatas as Hex[]);
+    const responses = await this.bulkSignAndExecute(bulkPlaceOrderCalldataResponse.calldatas as Hex[], request.nonces);
     const startBulkIndex = request.bulkOrders ? responses.length - request.bulkOrders.length : 0;
     const bulkOrdersResponses = request.bulkOrders ? responses.slice(startBulkIndex) : undefined;
     const singleOrdersResponses =
@@ -494,7 +496,8 @@ export class Exchange {
         slippage: request.slippage,
       });
     const placeOrdersResponse = await this.bulkSignAndExecute(
-      (bulkPlaceOrderCalldataResponse as BulkAgentExecuteParamsResponseV2).calldatas as Hex[]
+      (bulkPlaceOrderCalldataResponse as BulkAgentExecuteParamsResponseV2).calldatas as Hex[],
+      request.nonces
     );
     return placeOrdersResponse.map((orderResponse, index) => {
       if ('error' in orderResponse) {
@@ -537,7 +540,7 @@ export class Exchange {
   }
 
   async cancelOrders(params: CancelOrdersParams) {
-    const { marketAcc, marketId, cancelAll, orderIds } = params;
+    const { marketAcc, marketId, cancelAll, orderIds, nonces } = params;
     const orderIdsStr = orderIds.join(',');
     const { data: cancelOrderCalldataResponse } =
       await this.borosCoreSdk.calldata.calldataControllerGetCancelOrderCalldataV3({
@@ -548,7 +551,8 @@ export class Exchange {
       });
 
     const cancelOrderResponses = await this.bulkSignAndExecute(
-      (cancelOrderCalldataResponse as BulkAgentExecuteParamsResponseV2).calldatas as Hex[]
+      (cancelOrderCalldataResponse as BulkAgentExecuteParamsResponseV2).calldatas as Hex[],
+      nonces
     );
 
     const cancelOrderResponse = cancelOrderResponses[cancelOrderResponses.length - 1];
@@ -588,11 +592,13 @@ export class Exchange {
   }
 
   async payTreasury(params: PayTreasuryParams) {
+    const { nonces, ...restParams } = params;
     const { data: payTreasuryCalldataResponse } =
-      await this.borosCoreSdk.calldata.calldataControllerGetPayTreasuryCalldataV2(params);
+      await this.borosCoreSdk.calldata.calldataControllerGetPayTreasuryCalldataV2(restParams);
 
     const payTreasuryResponse = await this.bulkSignAndExecute(
-      (payTreasuryCalldataResponse as BulkAgentExecuteParamsResponseV2).calldatas as Hex[]
+      (payTreasuryCalldataResponse as BulkAgentExecuteParamsResponseV2).calldatas as Hex[],
+      nonces
     );
     return payTreasuryResponse;
   }
@@ -601,7 +607,7 @@ export class Exchange {
     throw new Error('Not implemented');
   }
 
-  async approveAgent(agent?: Agent) {
+  async approveAgent(agent?: Agent, nonce?: bigint) {
     const agentToUse = agent ?? this.agent ?? (await Agent.create(this.walletClient)).agent;
 
     // If no instance agent is set, set the agent for this instance
@@ -611,7 +617,7 @@ export class Exchange {
 
     // set expired time to the next 7 days
     const expiredTime = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
-    const approveAgentData = await agentToUse.approveAgent(this.walletClient, expiredTime);
+    const approveAgentData = await agentToUse.approveAgent(this.walletClient, expiredTime, nonce);
 
     const { data: approveAgentResponse } = await this.borosSendTxsBotSdk.agent.agentControllerApproveAgent({
       approveAgentCalldata: approveAgentData,
@@ -686,7 +692,7 @@ export class Exchange {
   }
 
   async cashTransfer(params: CashTransferParams) {
-    const { marketId, isDeposit, amount } = params;
+    const { marketId, isDeposit, amount, nonces } = params;
     const { data: cashTransferCalldataResponse } =
       await this.borosCoreSdk.calldata.calldataControllerGetPositionTransferCalldataV3({
         marketId,
@@ -694,13 +700,14 @@ export class Exchange {
         amount: amount.toString(),
       });
     const response = await this.bulkSignAndExecute(
-      (cashTransferCalldataResponse as BulkAgentExecuteParamsResponseV2).calldatas as Hex[]
+      (cashTransferCalldataResponse as BulkAgentExecuteParamsResponseV2).calldatas as Hex[],
+      nonces
     );
     return response;
   }
 
   async closeActivePositions(params: CloseActivePositionsParams) {
-    const { marketAcc, marketId, side, size, limitTick, tif, slippage } = params;
+    const { marketAcc, marketId, side, size, limitTick, tif, slippage, nonces } = params;
     const { data: closeActivePositionsCalldataResponse } =
       await this.borosCoreSdk.calldata.calldataControllerGetCloseActiveMarketPositionV4({
         marketAcc,
@@ -712,7 +719,8 @@ export class Exchange {
         slippage,
       });
     const response = await this.bulkSignAndExecute(
-      (closeActivePositionsCalldataResponse as BulkAgentExecuteParamsResponseV2).calldatas as Hex[]
+      (closeActivePositionsCalldataResponse as BulkAgentExecuteParamsResponseV2).calldatas as Hex[],
+      nonces
     );
     return response;
   }
