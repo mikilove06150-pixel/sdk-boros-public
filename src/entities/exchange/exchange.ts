@@ -93,6 +93,19 @@ export class Exchange {
     return enterMarketsResponses;
   }
 
+  async exitMarkets(cross: boolean, marketIds: number[], nonces?: bigint[]) {
+    const marketIdsString = marketIds.map((marketId) => marketId.toString()).join(',');
+    const { data: exitMarketsCalldataResponse } =
+      await this.borosCoreSdk.calldata.calldataControllerGetEnterExitMarketsCalldata({
+        isCross: cross,
+        marketIds: marketIdsString,
+        isEnter: false,
+      });
+    const exitMarketsResponses = await this.bulkSignAndExecute(exitMarketsCalldataResponse.calldatas as Hex[], nonces);
+    return exitMarketsResponses;
+  }
+
+
   async bulkSignAndExecute(calldatas: Hex[], nonces?: bigint[]) {
     const signs = await bulkSignWithAgent({
       root: this.root,
@@ -203,11 +216,11 @@ export class Exchange {
     const limitOrderPartiallyFilledEvent = placeOrderResponse.events.find(
       (event) => event?.eventName === 'LimitOrderPartiallyFilled'
     );
+    const marketOrdersFilledEvent = placeOrderResponse.events.find(
+      (event) => event?.eventName === 'MarketOrdersFilled'
+    );
 
-    const filledSize =
-      (swapEvent?.args.sizeOut ?? 0n) +
-      (otcSwapEvent?.args.trade ?? 0n) +
-      (limitOrderPartiallyFilledEvent?.args.filledSize ?? 0n);
+    const filledSize = FixedX18.fromBigIntString(marketOrdersFilledEvent?.args.totalTrade.toString() ?? '0').abs().add(FixedX18.fromBigIntString(otcSwapEvent?.args.trade.toString() ?? '0').abs());
     const orderInfo = {
       side,
       placedSize: limitOrderPlacedEvent?.args.sizes[0],
@@ -277,11 +290,11 @@ export class Exchange {
         (event) => event?.eventName === 'LimitOrderPartiallyFilled'
       );
 
-      const filledSize =
-        (swapEvent?.args.sizeOut ?? 0n) +
-        (otcSwapEvent?.args.trade ?? 0n) +
-        (limitOrderPartiallyFilledEvent?.args.filledSize ?? 0n);
+    const marketOrdersFilledEvent = orderResponse.events.find(
+      (event) => event?.eventName === 'MarketOrdersFilled'
+    );
 
+    const filledSize = FixedX18.fromBigIntString(marketOrdersFilledEvent?.args.totalTrade.toString() ?? '0').abs().add(FixedX18.fromBigIntString(otcSwapEvent?.args.trade.toString() ?? '0').abs());
       const orderInfo = {
         side: singleOrderRequest!,
         placedSize: limitOrderPlacedEvent?.args.sizes[0],
@@ -409,10 +422,11 @@ export class Exchange {
         (event) => event?.eventName === 'LimitOrderPartiallyFilled'
       );
 
-      const filledSize =
-        (swapEvent?.args.sizeOut ?? 0n) +
-        (otcSwapEvent?.args.trade ?? 0n) +
-        (limitOrderPartiallyFilledEvent?.args.filledSize ?? 0n);
+      const marketOrdersFilledEvent = orderResponse.events.find(
+        (event) => event?.eventName === 'MarketOrdersFilled'
+      );
+
+      const filledSize = FixedX18.fromBigIntString(marketOrdersFilledEvent?.args.totalTrade.toString() ?? '0').abs().add(FixedX18.fromBigIntString(otcSwapEvent?.args.trade.toString() ?? '0').abs());
       const orderInfo = {
         side: request.singleOrders![index],
         placedSize: limitOrderPlacedEvent?.args.sizes[0],
@@ -512,10 +526,11 @@ export class Exchange {
         (event) => event?.eventName === 'LimitOrderPartiallyFilled'
       );
 
-      const filledSize =
-        (swapEvent?.args.sizeOut ?? 0n) +
-        (otcSwapEvent?.args.trade ?? 0n) +
-        (limitOrderPartiallyFilledEvent?.args.filledSize ?? 0n);
+      const marketOrdersFilledEvent = orderResponse.events.find(
+        (event) => event?.eventName === 'MarketOrdersFilled'
+      );
+
+      const filledSize = FixedX18.fromBigIntString(marketOrdersFilledEvent?.args.totalTrade.toString() ?? '0').abs().add(FixedX18.fromBigIntString(otcSwapEvent?.args.trade.toString() ?? '0').abs());
       const orderInfo = {
         side: request.sides[index],
         placedSize: limitOrderPlacedEvent?.args.sizes[0],
@@ -652,7 +667,6 @@ export class Exchange {
     const approvalhash = await tokenContract.write.approve([depositCalldataResponse.data.to as Address, amount], {
       account: this.walletClient.account!,
       chain: this.walletClient.chain,
-      gas: 1_000_000n,
       type: 'eip1559',
     });
     await publicClient.waitForTransactionReceipt({ hash: approvalhash, confirmations: 1 });
@@ -661,7 +675,6 @@ export class Exchange {
       data: depositCalldataResponse.data.data as Hex,
       account: this.walletClient.account!,
       chain: this.walletClient.chain,
-      gas: 1_000_000n,
       type: 'eip1559',
     });
 
@@ -683,7 +696,6 @@ export class Exchange {
       data: withdrawCalldataResponse.data as Hex,
       account: this.walletClient.account!,
       chain: this.walletClient.chain,
-      gas: 1_000_000n,
       type: 'eip1559',
     });
 
@@ -988,7 +1000,6 @@ export class Exchange {
       from: params.root,
       to: getRouterAddress(),
       data: calldata,
-      gas: 1_000_000n,
     };
   }
 
@@ -998,7 +1009,6 @@ export class Exchange {
       from: params.root,
       to: getRouterAddress(),
       data: calldata,
-      gas: 1_000_000n,
     };
   }
 }
