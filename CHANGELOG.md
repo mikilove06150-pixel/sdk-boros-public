@@ -1,5 +1,11 @@
 # @pendle/sdk-boros
 
+## 1.1.18
+
+### Patch Changes
+
+- f53025c: HYPE deposit/withdraw support
+
 ## 1.1.17
 
 ### Patch Changes
