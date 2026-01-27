@@ -1,12 +1,12 @@
 import axios, { AxiosInstance } from 'axios';
 import { Address, Hex, zeroAddress } from 'viem';
-import { arbitrum, bsc } from 'viem/chains';
+import { arbitrum, bsc, hyperEvm } from 'viem/chains';
 import { toAddress } from '../../../../addresses';
 import {
-  QuoteBscBridgeResponse,
-  QuoteBscBridgeV2Dto,
-  QuoteWithdrawBscDto,
-  QuoteWithdrawBscResponse,
+  QuoteBridgeDto,
+  QuoteBridgeResponse,
+  QuoteWithdrawDto,
+  QuoteWithdrawResponse,
 } from '../../../../backend/secrettune/BorosCoreSDK';
 import { BorosCoreSdk } from '../../../../backend/secrettune/module';
 import { GlobalCache } from '../../../../common/cacheDecorators';
@@ -34,20 +34,18 @@ export const LAYER_ZERO_SCAN_API = 'https://scan.layerzero-api.com/v1';
 
 export class BorosLzBridgeResult implements AggregatorResult {
   routes: AggregatorRoute[] = [];
-  private rawResult: QuoteBscBridgeResponse;
-  private req: QuoteBscBridgeV2Dto;
+  private rawResult: QuoteBridgeResponse;
+  private req: QuoteBridgeDto;
+  private chainId: number;
 
-  constructor(params: {
-    req: QuoteBscBridgeV2Dto;
-    res: QuoteBscBridgeResponse;
-    tokenLookupTable: TokenLookupTable;
-  }) {
+  constructor(params: { req: QuoteBridgeDto; res: QuoteBridgeResponse; tokenLookupTable: TokenLookupTable }) {
     const { req, res, tokenLookupTable } = params;
 
     this.req = req;
     this.rawResult = res;
+    this.chainId = req.chainId;
 
-    const fromToken = tokenLookupTable.lookup(bsc.id, res.fromToken as Address, true);
+    const fromToken = tokenLookupTable.lookup(req.chainId as ChainId, res.fromToken as Address, true);
     const toToken = tokenLookupTable.lookup(arbitrum.id, res.toToken as Address, true);
 
     this.routes = [
@@ -91,7 +89,7 @@ export class BorosLzBridgeResult implements AggregatorResult {
     return AggregatorName.BOROS;
   }
 
-  selectRoute(): QuoteBscBridgeResponse | undefined {
+  selectRoute(): QuoteBridgeResponse | undefined {
     return this.rawResult;
   }
 
@@ -107,7 +105,7 @@ export class BorosLzBridgeResult implements AggregatorResult {
         value: BigInt(this.rawResult.tx.value),
         from: toAddress(this.rawResult.tx.from),
         to: toAddress(this.rawResult.tx.to),
-        chainId: bsc.id,
+        chainId: this.chainId,
       },
       swapData: {
         tokenSpent: toAddress(this.req.toToken),
@@ -122,17 +120,17 @@ export class BorosLzBridgeResult implements AggregatorResult {
 
 export class BorosWithdrawResult implements AggregatorResult {
   routes: AggregatorRoute[] = [];
-  private rawResult: QuoteWithdrawBscResponse;
+  private rawResult: QuoteWithdrawResponse;
   private req: QuoteWithdrawParams;
 
-  constructor(params: { req: QuoteWithdrawParams; res: QuoteWithdrawBscResponse; tokenLookupTable: TokenLookupTable }) {
+  constructor(params: { req: QuoteWithdrawParams; res: QuoteWithdrawResponse; tokenLookupTable: TokenLookupTable }) {
     const { req, res, tokenLookupTable } = params;
     this.req = req;
     this.rawResult = res;
 
-    // For withdrawal: fromToken is on Arbitrum, toToken is on BSC
+    // For withdrawal: fromToken is on Arbitrum, toToken is on destination chain
     const fromToken = tokenLookupTable.lookup(arbitrum.id, res.fromToken as Address, true);
-    const toToken = tokenLookupTable.lookup(bsc.id, res.toToken as Address, true);
+    const toToken = tokenLookupTable.lookup(req.toChainId as ChainId, res.toToken as Address, true);
 
     this.routes = [
       {
@@ -175,7 +173,7 @@ export class BorosWithdrawResult implements AggregatorResult {
     return AggregatorName.BOROS;
   }
 
-  selectRoute(): QuoteWithdrawBscResponse | undefined {
+  selectRoute(): QuoteWithdrawResponse | undefined {
     return this.rawResult;
   }
 
@@ -215,6 +213,13 @@ export class BorosLzBridgeHelper implements AggregatorHelper {
         key: 'bsc',
         coin: 'BNB',
         logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/bsc.svg',
+      },
+      {
+        chainId: hyperEvm.id,
+        name: 'HyperEVM',
+        key: 'hyperevm',
+        coin: 'HYPE',
+        logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/hyperliquid.svg',
       },
     ];
   }
@@ -272,7 +277,8 @@ export class BorosLzBridgeHelper implements AggregatorHelper {
   }
 
   async quoteDeposit(params: QuoteDepositParams): Promise<AggregatorResult> {
-    const req: QuoteBscBridgeV2Dto = {
+    const req: QuoteBridgeDto = {
+      chainId: params.fromChainId,
       fromToken: params.fromToken,
       toToken: params.toToken,
       amount: params.fromAmount.toString(),
@@ -282,7 +288,7 @@ export class BorosLzBridgeHelper implements AggregatorHelper {
 
     try {
       const [{ data }, tokenLookupTable] = await Promise.all([
-        this.borosCoreSdk.depositBox.depositBoxControllerQuoteBscBridgeV2(req),
+        this.borosCoreSdk.depositBox.depositBoxControllerQuoteBridge(req),
         this.getTokenLookupTable(),
       ]);
 
@@ -296,15 +302,16 @@ export class BorosLzBridgeHelper implements AggregatorHelper {
     const tokenLookupTable = await this.getTokenLookupTable();
     const tokenId = tokenLookupTable.lookupTokenId(arbitrum.id, params.fromToken);
 
-    const req: QuoteWithdrawBscDto = {
+    const req: QuoteWithdrawDto = {
+      chainId: params.toChainId,
       fromAddress: params.fromAddress,
       tokenId,
       amount: params.fromAmount.toString(),
-      toAddress: params.fromAddress, // Withdraw to same address on BSC
+      toAddress: params.fromAddress, // Withdraw to same address on destination chain
     };
 
     try {
-      const { data } = await this.borosCoreSdk.depositBox.depositBoxControllerQuoteWithdrawBsc(req);
+      const { data } = await this.borosCoreSdk.depositBox.depositBoxControllerQuoteWithdraw(req);
 
       return new BorosWithdrawResult({ req: params, res: data, tokenLookupTable });
     } catch (error) {

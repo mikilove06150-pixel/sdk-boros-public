@@ -1,6 +1,6 @@
-import { Hex } from 'viem';
-import { arbitrum, bsc } from 'viem/chains';
-import { getDepositBoxFactoryAddress } from '../../addresses';
+import { Hex, isAddressEqual } from 'viem';
+import { arbitrum, bsc, hyperEvm } from 'viem/chains';
+import { getBnbOftAddress, getDepositBoxFactoryAddress, getHypeOftAddress } from '../../addresses';
 import { BorosCoreSdk, getCoreSdk, getPendleV2Sdk } from '../../backend/secrettune/module';
 import { ChainId } from '../../common/chainId';
 import { ContractsFactory } from '../../contracts/contracts.factory';
@@ -47,19 +47,33 @@ export class Withdrawer {
     this.borosLzBridgeHelper = new BorosLzBridgeHelper(this.coreSdk, this.tokenHelper);
   }
 
-  private getAggregatorHelper(toChainId: number): AggregatorHelper {
+  private getAggregatorHelper(params: QuoteWithdrawParams): AggregatorHelper {
+    const { toChainId, fromToken } = params;
+
     switch (toChainId) {
       case arbitrum.id:
         return this.pendleSwapHelper;
-      case bsc.id:
-        return this.borosLzBridgeHelper;
+      case bsc.id: {
+        const bnbOftAddress = getBnbOftAddress();
+        if (isAddressEqual(fromToken, bnbOftAddress)) {
+          return this.borosLzBridgeHelper;
+        }
+        return this.lifiAggregatorHelper;
+      }
+      case hyperEvm.id: {
+        const hypeOftAddress = getHypeOftAddress();
+        if (isAddressEqual(fromToken, hypeOftAddress)) {
+          return this.borosLzBridgeHelper;
+        }
+        return this.lifiAggregatorHelper;
+      }
       default:
         return this.lifiAggregatorHelper;
     }
   }
 
   async getRoutes(params: QuoteWithdrawParams): Promise<AggregatorResult> {
-    const aggregatorHelper = this.getAggregatorHelper(params.toChainId);
+    const aggregatorHelper = this.getAggregatorHelper(params);
     return aggregatorHelper.quoteWithdraw(params);
   }
 

@@ -1,6 +1,6 @@
 import { Address, Hex, isAddressEqual, zeroAddress } from 'viem';
-import { arbitrum, bsc } from 'viem/chains';
-import { getBnbOftAddress, getDepositBoxFactoryAddress } from '../../addresses';
+import { arbitrum, bsc, hyperEvm } from 'viem/chains';
+import { getBnbOftAddress, getDepositBoxFactoryAddress, getHypeOftAddress } from '../../addresses';
 import { BorosCoreSdk, getCoreSdk, getPendleV2Sdk } from '../../backend/secrettune/module';
 import { ChainId } from '../../common/chainId';
 import { ContractsFactory } from '../../contracts/contracts.factory';
@@ -56,6 +56,13 @@ export class Depositor {
       case bsc.id: {
         const bnbOftAddress = getBnbOftAddress();
         if (isAddressEqual(toToken, bnbOftAddress) && isAddressEqual(fromToken, zeroAddress)) {
+          return this.borosLzBridgeHelper;
+        }
+        return this.lifiAggregatorHelper;
+      }
+      case hyperEvm.id: {
+        const hypeOftAddress = getHypeOftAddress();
+        if (isAddressEqual(toToken, hypeOftAddress) && isAddressEqual(fromToken, zeroAddress)) {
           return this.borosLzBridgeHelper;
         }
         return this.lifiAggregatorHelper;

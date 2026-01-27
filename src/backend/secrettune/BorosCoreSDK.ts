@@ -43,6 +43,8 @@ export interface IndicatorDataPoint {
    * @example {"7":0.14,"30":0.13}
    */
   udma?: object;
+  /** Asset price (USD) */
+  ap?: number;
 }
 
 export interface IndicatorsResponse {
@@ -142,6 +144,8 @@ export interface MarketMetadataResponse {
   name: string;
   /** Asset symbol of the market */
   assetSymbol: string;
+  /** Platform name. For example: "Binance", "Hyperliquid" */
+  platformName: string;
   /** Maximum leverage of the market. For example: 20 */
   maxLeverage: number;
   /** Default leverage of the market. For example: 10 */
@@ -300,8 +304,6 @@ export interface CandleResponseV2 {
   c: number;
   /** Volume */
   v: number;
-  /** Underlying APR */
-  u: number;
   /** Mark Rate */
   mr: number;
   /** Oracle Funding Rate */
@@ -559,6 +561,13 @@ export interface ContractSwapPositionResponse {
   rate: number;
 }
 
+export interface MakerIncentiveSimulationResponse {
+  /** filled volume incentive reward */
+  filledVolumeIncentiveReward: number;
+  /** provide liquidity incentive reward */
+  provideLiquidityIncentiveReward: number;
+}
+
 export interface PlaceOrderSimulationResponseV2 {
   /** bigint string of active position size */
   preUserInfoActivePositionSize: string;
@@ -579,8 +588,13 @@ export interface PlaceOrderSimulationResponseV2 {
   actualLeverage: number;
   /** status */
   status: string;
+  /** status code */
+  statusCode: string;
   /** maker order rewards in Pendle */
   makerOrderReward: number;
+  makerIncentive: MakerIncentiveSimulationResponse;
+  /** close trade pnl */
+  closeTradePnl?: number;
   /** long yield apr */
   longYieldApr: number;
 }
@@ -1254,6 +1268,10 @@ export interface SettlementResponse {
   settlement: string;
   /** settlement rate */
   settlementRate: number;
+  /** paid APR */
+  paidApr: number;
+  /** received APR */
+  receivedApr: number;
 }
 
 export interface SettlementsResponse {
@@ -1535,7 +1553,7 @@ export interface DepositFromBoxMessageDto {
 
 export interface DepositBoxIntentRouteDataDto {
   tool: string;
-  aggregatorName: 'LIFI' | 'BOROS' | 'PENDLE';
+  aggregatorName: 'LIFI' | 'BOROS' | 'PENDLE' | 'BUNGEE';
   tags: ('cheapest' | 'fastest')[];
   estimatedDuration: number;
   gasFeeUsd: number;
@@ -1607,7 +1625,7 @@ export interface DepositBoxIntentExtraDataResponse {
   /** Tool */
   tool: string;
   /** Aggregator name */
-  aggregatorName: 'LIFI' | 'BOROS' | 'PENDLE';
+  aggregatorName: 'LIFI' | 'BOROS' | 'PENDLE' | 'BUNGEE';
   /** Tags */
   tags: ('cheapest' | 'fastest')[];
   /** Estimated duration */
@@ -1684,7 +1702,7 @@ export interface PatchWithdrawIntentBridgedDto {
   /** Timestamp */
   timestamp: number;
   bridgeTxHash: string;
-  aggregatorName: ('LIFI' | 'BOROS' | 'PENDLE')[];
+  aggregatorName: ('LIFI' | 'BOROS' | 'PENDLE' | 'BUNGEE')[];
   root: string;
 }
 
@@ -1849,6 +1867,71 @@ export interface QuoteBscBridgeResponse {
   gasCosts: QuoteBscBridgeFeeResponse[];
 }
 
+export interface QuoteBridgeDto {
+  /** Source chain ID (e.g., 56 for BSC, 999 for HyperEVM) */
+  chainId: number;
+  /** From token (0x0 for native) */
+  fromToken: string;
+  /** To token (OFT address on Arbitrum) */
+  toToken: string;
+  /** Amount */
+  amount: string;
+  /** From address */
+  fromAddress: string;
+  /** Box ID */
+  boxId: number;
+}
+
+export interface QuoteBridgeTransactionDto {
+  /** From address */
+  from: string;
+  /** Target contract address on source chain */
+  to: string;
+  /** Value to send with transaction */
+  value: string;
+  /** Calldata for bridge transaction */
+  calldata: string;
+}
+
+export interface QuoteBridgeTokenAmountResponse {
+  /** Token */
+  token: string;
+  /** Amount */
+  amount: string;
+}
+
+export interface QuoteBridgeFeeResponse {
+  /** Fee name */
+  name: string;
+  /** Chain ID */
+  chainId: number;
+  /** Token address */
+  token: string;
+  /** Fee amount */
+  amount: string;
+  /** Fee amount in USD */
+  amountUsd: number;
+}
+
+export interface QuoteBridgeResponse {
+  tx: QuoteBridgeTransactionDto;
+  tokenApproval?: QuoteBridgeTokenAmountResponse;
+  /** From token */
+  fromToken: string;
+  /** From amount */
+  fromAmount: string;
+  /** To token */
+  toToken: string;
+  /** To amount */
+  toAmount: string;
+  /** Min to amount */
+  minToAmount: string;
+  /** Fee costs */
+  feeCosts: QuoteBridgeFeeResponse[];
+  /** Gas fee */
+  gasCosts: QuoteBridgeFeeResponse[];
+}
+
 export interface QuoteWithdrawBscDto {
   /** User address */
   fromAddress: string;
@@ -1867,6 +1950,37 @@ export interface QuoteWithdrawBscResponse {
   /** From amount */
   fromAmount: string;
   /** To token (native BNB on BSC) */
+  toToken: string;
+  /** To amount */
+  toAmount: string;
+  /** Min to amount */
+  minToAmount: string;
+  /** Fee costs */
+  feeCosts: QuoteBscBridgeFeeResponse[];
+  /** Gas costs */
+  gasCosts: QuoteBscBridgeFeeResponse[];
+}
+
+export interface QuoteWithdrawDto {
+  /** Destination chain ID (56 for BSC, 999 for HyperEVM) */
+  chainId: number;
+  /** User address */
+  fromAddress: string;
+  /** Token ID to withdraw */
+  tokenId: number;
+  /** Amount to withdraw (unscaled) */
+  amount: string;
+  /** Destination address */
+  toAddress: string;
+}
+
+export interface QuoteWithdrawResponse {
+  tx: QuoteBscTransactionDto;
+  /** From token (OFT on Arbitrum) */
+  fromToken: string;
+  /** From amount */
+  fromAmount: string;
+  /** To token (native token on destination chain) */
   toToken: string;
   /** To amount */
   toAmount: string;
@@ -1951,9 +2065,20 @@ export interface MarketWeeklyIncentiveResponse {
   makerVolume: number;
   /**
    * your reward amount in Pendle distribute by the market with id = marketId in the epoch
+   * @deprecated
    * @example 0.01
    */
   rewardAmount: number;
+  /**
+   * your filled volume incentive reward
+   * @example 0.01
+   */
+  filledVolumeIncentiveReward: number;
+  /**
+   * your provide liquidity incentive reward
+   * @example 0
+   */
+  provideLiquidityIncentiveReward: number;
   /** penalty message */
   penaltyMessage?: string;
 }
@@ -1991,7 +2116,7 @@ export interface MakerIncentiveRewardsResponse {
   unclaimedAmount: number;
 }
 
-export interface MarketMakerIncentiveStatisticsResponse {
+export interface MakerFilledVolumeIncentiveResponse {
   /**
    * user maker volume for market with id = marketId in current epoch
    * @example 100
@@ -2012,6 +2137,36 @@ export interface MarketMakerIncentiveStatisticsResponse {
    * @example 0.5
    */
   avgRewardPerYu: number;
+}
+
+export interface MakerProvideLiquidityIncentiveResponse {
+  /**
+   * Pendle amount distributed per hour
+   * @example 5
+   */
+  pendlePerHour: number;
+  /**
+   * Share of the maker eligible for the incentive
+   * @example 0.001
+   */
+  eligibleShare: number;
+  /**
+   * Accumulated Pendle amount this epoch
+   * @example 12
+   */
+  accumulatedPendle: number;
+  /**
+   * Incentive range from the mid apr
+   * @example 0.002
+   */
+  incentiveRange: number;
+}
+
+export interface MarketMakerIncentiveStatisticsV2Response {
+  /** filled volume incentive */
+  filledVolumeIncentive: MakerFilledVolumeIncentiveResponse;
+  /** provide liquidity incentive */
+  provideLiquidityIncentive: MakerProvideLiquidityIncentiveResponse;
 }
 
 export interface GetVolumeResponse {
@@ -2603,7 +2758,7 @@ export class HttpClient<SecurityDataType = unknown> {
 export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDataType> {
   markets = {
     /**
-     * @description Unified endpoint for fetching market indicators (OHLCV, underlying APR, future premium, mark rate, oracle funding rate, fear & greed index) with optional X-day moving averages.
+     * @description Unified endpoint for fetching market indicators (underlying APR, future premium, fear & greed index, asset price, X-day ufr moving averages) .
      *
      * @tags Markets
      * @name IndicatorsControllerGetIndicators
@@ -2626,12 +2781,12 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         startTimestamp?: number;
         /**
          * End timestamp (Unix seconds), rounded to timeFrame, default to current timestamp
-         * @default 1767951668
+         * @default 1769068346
          */
         endTimestamp?: number;
         /**
-         * Comma-separated list of indicators. Supported: u, fp, fgi, udma:<periods> (e.g., udma:7;30)
-         * @example "u,fp,udma:7;30"
+         * Comma-separated list of indicators. Supported: u, fp, fgi, ap, udma:<periods> (e.g., udma:7;30)
+         * @example "u,fp,fgi,ap,udma:7;30"
          */
         select: string;
       },
@@ -2673,7 +2828,7 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         startTimestamp?: number;
         /**
          * End timestamp (Unix seconds), rounded to timeFrame, default to current timestamp
-         * @default 1767951668
+         * @default 1769068346
          */
         endTimestamp?: number;
         /**
@@ -2797,7 +2952,7 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         startTimestamp?: number;
         /**
          * End timestamp, default to current timestamp
-         * @default 1767951668
+         * @default 1769068346
          */
         endTimestamp?: number;
       },
@@ -2832,7 +2987,7 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         startTimestamp?: number;
         /**
          * End timestamp, default to current timestamp
-         * @default 1767951668
+         * @default 1769068346
          */
         endTimestamp?: number;
       },
@@ -2867,7 +3022,7 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         startTimestamp?: number;
         /**
          * End timestamp, default to current timestamp
-         * @default 1767951668
+         * @default 1769068346
          */
         endTimestamp?: number;
       },
@@ -2902,7 +3057,7 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         startTimestamp?: number;
         /**
          * End timestamp, default to current timestamp
-         * @default 1767951668
+         * @default 1769068346
          */
         endTimestamp?: number;
       },
@@ -2939,7 +3094,7 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         startTimestamp?: number;
         /**
          * End timestamp, default to current timestamp
-         * @default 1767951668
+         * @default 1769068346
          */
         endTimestamp?: number;
       },
@@ -3090,7 +3245,7 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         startTimestamp?: number;
         /**
          * End timestamp, default to current timestamp
-         * @default 1767951668
+         * @default 1769068346
          */
         endTimestamp?: number;
         marketId: number;
@@ -3124,7 +3279,7 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         startTimestamp?: number;
         /**
          * End timestamp, default to current timestamp
-         * @default 1767951668
+         * @default 1769068346
          */
         endTimestamp?: number;
         ammId: number;
@@ -3296,8 +3451,7 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         tif: 0 | 1 | 2 | 3 | 4;
         /** @default 0.05 */
         slippage?: number;
-        /** if not provided, it will be simulated as anonymous order */
-        marketAcc?: string;
+        marketAcc: string;
       },
       params: RequestParams = {}
     ) =>
@@ -3473,7 +3627,7 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         startTimestamp?: number;
         /**
          * End timestamp, default to current timestamp
-         * @default 1767951668
+         * @default 1769068346
          */
         endTimestamp?: number;
         /**
@@ -3493,12 +3647,13 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
       }),
 
     /**
-     * No description
+     * @description DEPRECATED: Use GET /markets/indicators with select=ap instead. This endpoint will be removed in a future version.
      *
      * @tags Assets
      * @name AssetsControllerGetHistoricalPriceV2
      * @summary Get historical price data with interpolation (V2)
      * @request GET:/v2/assets/historical-price
+     * @deprecated
      */
     assetsControllerGetHistoricalPriceV2: (
       query: {
@@ -3511,7 +3666,7 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         startTimestamp?: number;
         /**
          * End timestamp, default to current timestamp (will be rounded down to nearest timeFrame)
-         * @default 1767951668
+         * @default 1769068346
          */
         endTimestamp?: number;
         /**
@@ -4135,6 +4290,8 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
          * @default 0
          */
         skip?: number;
+        /** Filter by collateral token ID */
+        tokenId?: number;
       },
       params: RequestParams = {}
     ) =>
@@ -4223,6 +4380,8 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
          * @example "blockTimestamp:-1"
          */
         orderBy?: string;
+        /** Filter by collateral token ID */
+        tokenId?: number;
       },
       params: RequestParams = {}
     ) =>
@@ -4490,6 +4649,8 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         userAddress: string;
         accountId: number;
         marketId?: number;
+        /** Filter by collateral token ID */
+        tokenId?: number;
       },
       params: RequestParams = {}
     ) =>
@@ -4937,6 +5098,24 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
      * No description
      *
      * @tags Deposit Box
+     * @name DepositBoxControllerQuoteBridge
+     * @summary Quote LayerZero bridge from source chain to Arbitrum
+     * @request POST:/v1/deposit-box/bridge/quote
+     */
+    depositBoxControllerQuoteBridge: (data: QuoteBridgeDto, params: RequestParams = {}) =>
+      this.request<QuoteBridgeResponse, any>({
+        path: `/v1/deposit-box/bridge/quote`,
+        method: 'POST',
+        body: data,
+        type: ContentType.Json,
+        format: 'json',
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Deposit Box
      * @name DepositBoxControllerQuoteWithdrawBsc
      * @summary Quote Arbitrum to BSC withdrawal bridge transaction
      * @request POST:/v1/deposit-box/withdraw/bsc/quote
@@ -4944,6 +5123,24 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
     depositBoxControllerQuoteWithdrawBsc: (data: QuoteWithdrawBscDto, params: RequestParams = {}) =>
       this.request<QuoteWithdrawBscResponse, any>({
         path: `/v1/deposit-box/withdraw/bsc/quote`,
+        method: 'POST',
+        body: data,
+        type: ContentType.Json,
+        format: 'json',
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Deposit Box
+     * @name DepositBoxControllerQuoteWithdraw
+     * @summary Quote LayerZero withdrawal bridge from Arbitrum to destination chain
+     * @request POST:/v1/deposit-box/withdraw/quote
+     */
+    depositBoxControllerQuoteWithdraw: (data: QuoteWithdrawDto, params: RequestParams = {}) =>
+      this.request<QuoteWithdrawResponse, any>({
+        path: `/v1/deposit-box/withdraw/quote`,
         method: 'POST',
         body: data,
         type: ContentType.Json,
@@ -5084,6 +5281,7 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
      * @name IncentivesControllerGetMakerIncentiveStatistics
      * @summary Get maker market reward statistics at current epoch
      * @request GET:/v1/incentives/maker-incentives/statistics
+     * @deprecated
      */
     incentivesControllerGetMakerIncentiveStatistics: (
       query: {
@@ -5100,8 +5298,39 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
       },
       params: RequestParams = {}
     ) =>
-      this.request<MarketMakerIncentiveStatisticsResponse, any>({
+      this.request<MakerFilledVolumeIncentiveResponse, any>({
         path: `/v1/incentives/maker-incentives/statistics`,
+        method: 'GET',
+        query: query,
+        format: 'json',
+        ...params,
+      }),
+
+    /**
+     * @description Get maker market reward statistics for given market and user at current epoch
+     *
+     * @tags Incentives
+     * @name IncentivesControllerGetMakerIncentiveStatisticsV2
+     * @summary Get maker market reward statistics at current epoch
+     * @request GET:/v2/incentives/maker-incentives/statistics
+     */
+    incentivesControllerGetMakerIncentiveStatisticsV2: (
+      query: {
+        /**
+         * Maker address
+         * @example "0x1234567890123456789012345678901234567890"
+         */
+        maker: string;
+        /**
+         * Market id
+         * @example 1
+         */
+        marketId: number;
+      },
+      params: RequestParams = {}
+    ) =>
+      this.request<MarketMakerIncentiveStatisticsV2Response, any>({
+        path: `/v2/incentives/maker-incentives/statistics`,
         method: 'GET',
         query: query,
         format: 'json',
@@ -5511,7 +5740,7 @@ export class Sdk<SecurityDataType extends unknown> extends HttpClient<SecurityDa
         startTimestamp?: number;
         /**
          * End timestamp, default to current timestamp
-         * @default 1767951668
+         * @default 1769068346
          */
         endTimestamp?: number;
       },
