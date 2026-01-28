@@ -29,6 +29,11 @@ export interface VaultTransferReq {
   isDeposit: boolean;
 }
 
+export interface TryAggregateReq {
+  calls: Hex[];
+  requireSuccess: boolean;
+}
+
 export interface SubaccountTransferReq {
   accountId: number;
   tokenId: TokenId;
@@ -228,6 +233,14 @@ export const functionEncoder = {
       abi: iTradeModuleAbi,
       functionName: 'payTreasury',
       args: [params],
+    });
+  },
+
+  tryAggregate(params: TryAggregateReq) {
+    return encodeFunctionData({
+      abi: iRouterAbi,
+      functionName: 'tryAggregate',
+      args: [params.requireSuccess, params.calls],
     });
   },
 
