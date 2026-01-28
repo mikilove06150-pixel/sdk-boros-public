@@ -1,5 +1,11 @@
 # @pendle/sdk-boros
 
+## 1.1.19
+
+### Patch Changes
+
+- 746caf0: Add tryAggregate to encoder
+
 ## 1.1.18
 
 ### Patch Changes
