@@ -1,5 +1,11 @@
 # @pendle/sdk-boros
 
+## 1.1.20
+
+### Patch Changes
+
+- 7a7d6fc: Isolated deposit
+
 ## 1.1.19
 
 ### Patch Changes
