@@ -26,6 +26,7 @@ import {
   QuoteWithdrawParams,
 } from '../../AggregatorHelper';
 import { classifyAggregatorError } from '../../AggregatorHelperErrors';
+import { BOROS_PROCESSING_s } from '../../constants';
 import { TokenHelper, TokenLookupTable } from '../../helpers/TokenHelper';
 import { computeDepositBoxAddress, ensureCalldataHasBoxAddress } from '../../helpers/utils';
 import { LayerZeroMessageResponse } from './types';
@@ -58,7 +59,7 @@ export class BorosLzBridgeResult implements AggregatorResult {
           {
             fromTokenAmount: new TokenAmount(fromToken, BigInt(res.fromAmount)),
             toTokenAmount: new TokenAmount(toToken, BigInt(res.toAmount)),
-            executionDuration: 20,
+            executionDuration: 20 + BOROS_PROCESSING_s,
             feeCosts: res.feeCosts.map((feeCost) => ({
               name: feeCost.name,
               amountUSD: Number(feeCost.amountUsd),
@@ -142,7 +143,7 @@ export class BorosWithdrawResult implements AggregatorResult {
           {
             fromTokenAmount: new TokenAmount(fromToken, BigInt(res.fromAmount)),
             toTokenAmount: new TokenAmount(toToken, BigInt(res.toAmount)),
-            executionDuration: 20,
+            executionDuration: 20 + BOROS_PROCESSING_s,
             feeCosts: res.feeCosts.map((feeCost) => ({
               name: feeCost.name,
               amountUSD: Number(feeCost.amountUsd),

@@ -25,12 +25,8 @@ export class TokenHelper {
     const filterDstTokenId =
       dstTokenId == null
         ? () => true
-        : (() => {
-            const isRestrictedTokenId = restrictedTokenIds.includes(dstTokenId);
-            return isRestrictedTokenId
-              ? (asset: DepositBoxAssetResponse) => asset.metadata.dstTokenId === dstTokenId
-              : (asset: DepositBoxAssetResponse) => asset.metadata.isGeneral === true;
-          })();
+        : (asset: { metadata: { isGeneral?: boolean; dstTokenId?: number } }) =>
+            asset.metadata.isGeneral === true || asset.metadata.dstTokenId === dstTokenId;
 
     return assets
       .filter(filterSrcChainId)

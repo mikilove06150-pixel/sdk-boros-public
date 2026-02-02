@@ -1,20 +1,22 @@
 import axios, { AxiosInstance } from 'axios';
-import { Hex, zeroAddress } from 'viem';
-import { arbitrum } from 'viem/chains';
+import { Address, Hex, isAddressEqual, zeroAddress } from 'viem';
+import { arbitrum, bsc, hyperEvm } from 'viem/chains';
+import { getBnbOftAddress, getHypeOftAddress } from '../../../../addresses';
 import { DepositBoxFactoryContract } from '../../../../contracts/deposit-box-factory';
 import { TokenAmount } from '../../../token/Token';
 import {
-  AggregatorTransferData,
   AggregatorHelper,
   AggregatorName,
   AggregatorResult,
   AggregatorRoute,
   AggregatorRouteStatus,
   AggregatorSwapData,
+  AggregatorTransferData,
   QuoteDepositParams,
   QuoteWithdrawParams,
 } from '../../AggregatorHelper';
 import { classifyAggregatorError } from '../../AggregatorHelperErrors';
+import { BOROS_PROCESSING_s } from '../../constants';
 import { ensureCalldataHasBoxAddress, ensureDepositBoxAddress } from '../../helpers/utils';
 import {
   GetRoutesOrder,
@@ -25,9 +27,28 @@ import {
   LifiGetRoutesResponse,
   LifiGetRoutesStep,
 } from './types';
-import { toAddress } from '../../../../addresses';
 
 export const LIFI_API = 'https://li.quest/v1';
+
+type ResolvedDepositParams = QuoteDepositParams & {
+  toChainId: number;
+  toToken: Address;
+  finalToken: Address;
+};
+
+function wrapQuoteDeposit<T>(params: QuoteDepositParams, callback: (resolved: ResolvedDepositParams) => T): T {
+  const { toToken, fromChainId } = params;
+
+  if (isAddressEqual(toToken, getBnbOftAddress()) && fromChainId !== bsc.id) {
+    return callback({ ...params, toChainId: bsc.id, toToken: zeroAddress, finalToken: toToken });
+  }
+
+  if (isAddressEqual(toToken, getHypeOftAddress()) && fromChainId !== hyperEvm.id) {
+    return callback({ ...params, toChainId: hyperEvm.id, toToken: zeroAddress, finalToken: toToken });
+  }
+
+  return callback({ ...params, toChainId: arbitrum.id, toToken: params.toToken, finalToken: params.toToken });
+}
 
 export class LifiAggregatorResult implements AggregatorResult {
   private readonly aggregatorHelper: LifiAggregatorHelper;
@@ -35,14 +56,17 @@ export class LifiAggregatorResult implements AggregatorResult {
   routes: AggregatorRoute[];
   private rawResult: LifiGetRouteResponse[];
   private req: LifiGetRoutesRequest;
+  private finalToken: Address;
 
   constructor(params: {
     req: LifiGetRoutesRequest;
     res: LifiGetRoutesResponse;
     aggregatorHelper: LifiAggregatorHelper;
+    finalToken: Address;
   }) {
-    const { req, res, aggregatorHelper } = params;
+    const { req, res, aggregatorHelper, finalToken } = params;
     this.req = req;
+    this.finalToken = finalToken;
 
     const validRoutes = res.routes.filter((route) => this.isValidRoute(route));
 
@@ -54,7 +78,7 @@ export class LifiAggregatorResult implements AggregatorResult {
       steps: steps.map((step) => ({
         fromTokenAmount: TokenAmount.createFromLifi(step.action.fromToken, step.action.fromAmount),
         toTokenAmount: TokenAmount.createFromLifi(step.action.toToken, step.estimate.toAmount),
-        executionDuration: step.estimate.executionDuration,
+        executionDuration: step.estimate.executionDuration + BOROS_PROCESSING_s,
         feeCosts: step.estimate.feeCosts?.map((feeCost) => ({
           name: feeCost.name,
           amountUSD: Number(feeCost.amountUSD),
@@ -96,7 +120,7 @@ export class LifiAggregatorResult implements AggregatorResult {
     return {
       transferData: result,
       swapData: {
-        tokenSpent: toAddress(this.req.toTokenAddress),
+        tokenSpent: this.finalToken,
         amountSpent: BigInt(route.toAmount),
         minAmountSpent: BigInt(route.toAmountMin),
         extRouter: zeroAddress,
@@ -131,7 +155,7 @@ export class LifiWithdrawResult implements AggregatorResult {
       steps: steps.map((step) => ({
         fromTokenAmount: TokenAmount.createFromLifi(step.action.fromToken, step.action.fromAmount),
         toTokenAmount: TokenAmount.createFromLifi(step.action.toToken, step.estimate.toAmount),
-        executionDuration: step.estimate.executionDuration,
+        executionDuration: step.estimate.executionDuration + BOROS_PROCESSING_s,
         feeCosts: step.estimate.feeCosts?.map((feeCost) => ({
           name: feeCost.name,
           amountUSD: Number(feeCost.amountUSD),
@@ -186,11 +210,15 @@ export class LifiAggregatorHelper implements AggregatorHelper {
   }
 
   async quoteDeposit(params: QuoteDepositParams): Promise<LifiAggregatorResult> {
+    return wrapQuoteDeposit(params, (resolved) => this.quoteDepositInternal(resolved));
+  }
+
+  private async quoteDepositInternal(params: ResolvedDepositParams): Promise<LifiAggregatorResult> {
     const { box } = await this.depositBoxFactoryContract.computeDepositBox(params.fromAddress, params.boxId);
 
     const callParams: LifiGetRoutesRequest = {
       fromChainId: params.fromChainId,
-      toChainId: arbitrum.id,
+      toChainId: params.toChainId,
       fromTokenAddress: params.fromToken,
       toTokenAddress: params.toToken,
       fromAmount: params.fromAmount.toString(),
@@ -206,7 +234,7 @@ export class LifiAggregatorHelper implements AggregatorHelper {
 
     ensureDepositBoxAddress(callParams.fromAddress, params.boxId, callParams.toAddress);
 
-    return this.quote(callParams);
+    return this.quote(callParams, params.finalToken);
   }
 
   async quoteWithdraw(params: QuoteWithdrawParams): Promise<LifiWithdrawResult> {
@@ -242,11 +270,11 @@ export class LifiAggregatorHelper implements AggregatorHelper {
     }
   }
 
-  async quote(callParams: LifiGetRoutesRequest): Promise<LifiAggregatorResult> {
+  async quote(callParams: LifiGetRoutesRequest, finalToken: Address): Promise<LifiAggregatorResult> {
     try {
       const { data } = await this.axios.post<LifiGetRoutesResponse>(`${this.apiUrl}/advanced/routes`, callParams);
 
-      return new LifiAggregatorResult({ req: callParams, res: data, aggregatorHelper: this });
+      return new LifiAggregatorResult({ req: callParams, res: data, aggregatorHelper: this, finalToken });
     } catch (error) {
       throw classifyAggregatorError(
         AggregatorName.LIFI,

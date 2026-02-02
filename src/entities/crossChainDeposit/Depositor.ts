@@ -50,26 +50,32 @@ export class Depositor {
   private getAggregatorHelper(params: QuoteDepositParams): AggregatorHelper {
     const { fromChainId, fromToken, toToken } = params;
 
-    switch (fromChainId) {
-      case arbitrum.id:
-        return this.pendleSwapHelper;
-      case bsc.id: {
-        const bnbOftAddress = getBnbOftAddress();
-        if (isAddressEqual(toToken, bnbOftAddress) && isAddressEqual(fromToken, zeroAddress)) {
-          return this.borosLzBridgeHelper;
-        }
-        return this.lifiAggregatorHelper;
-      }
-      case hyperEvm.id: {
-        const hypeOftAddress = getHypeOftAddress();
-        if (isAddressEqual(toToken, hypeOftAddress) && isAddressEqual(fromToken, zeroAddress)) {
-          return this.borosLzBridgeHelper;
-        }
-        return this.lifiAggregatorHelper;
-      }
-      default:
-        return this.lifiAggregatorHelper;
+    // User on Arbitrum already has the collateral token - same chain deposit
+    if (fromChainId === arbitrum.id && isAddressEqual(fromToken, toToken)) {
+      return this.pendleSwapHelper;
     }
+
+    const bnbOftAddress = getBnbOftAddress();
+    const hypeOftAddress = getHypeOftAddress();
+
+    if (isAddressEqual(toToken, bnbOftAddress)) {
+      if (fromChainId === bsc.id && isAddressEqual(fromToken, zeroAddress)) {
+        return this.borosLzBridgeHelper;
+      }
+      return this.lifiAggregatorHelper;
+    }
+
+    if (isAddressEqual(toToken, hypeOftAddress)) {
+      if (fromChainId === hyperEvm.id && isAddressEqual(fromToken, zeroAddress)) {
+        return this.borosLzBridgeHelper;
+      }
+      return this.lifiAggregatorHelper;
+    }
+
+    if (fromChainId === arbitrum.id) {
+      return this.pendleSwapHelper;
+    }
+    return this.lifiAggregatorHelper;
   }
 
   async getRoutes(params: QuoteDepositParams): Promise<AggregatorResult> {

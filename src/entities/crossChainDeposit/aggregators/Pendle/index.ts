@@ -20,6 +20,7 @@ import {
   QuoteWithdrawParams,
 } from '../../AggregatorHelper';
 import { classifyAggregatorError } from '../../AggregatorHelperErrors';
+import { BOROS_PROCESSING_s } from '../../constants';
 import { TokenHelper, TokenLookupTable } from '../../helpers/TokenHelper';
 import { ensureDepositBoxAddress } from '../../helpers/utils';
 
@@ -51,7 +52,7 @@ export class PendleSwapResult implements AggregatorResult {
           {
             fromTokenAmount: new TokenAmount(fromToken, BigInt(req.fromAmount)),
             toTokenAmount: new TokenAmount(toToken, BigInt(res.data.amountOut)),
-            executionDuration: 0.25,
+            executionDuration: BOROS_PROCESSING_s,
             feeCosts: [],
             gasCosts: [],
             tool: {
@@ -114,7 +115,7 @@ export class PendleWithdrawResult implements AggregatorResult {
           {
             fromTokenAmount: new TokenAmount(fromToken, BigInt(req.fromAmount)),
             toTokenAmount: new TokenAmount(toToken, BigInt(res.data.amountOut)),
-            executionDuration: 0.25,
+            executionDuration: BOROS_PROCESSING_s,
             feeCosts: [],
             gasCosts: [],
             tool: {
