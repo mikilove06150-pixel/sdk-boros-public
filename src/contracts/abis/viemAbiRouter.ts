@@ -403,6 +403,62 @@ export const iRouterAbi = [
       {
         indexed: true,
         internalType: 'MarketAcc',
+        name: 'maker',
+        type: 'bytes26',
+      },
+      {
+        indexed: true,
+        internalType: 'MarketAcc',
+        name: 'taker',
+        type: 'bytes26',
+      },
+      {
+        indexed: true,
+        internalType: 'MarketId',
+        name: 'marketId',
+        type: 'uint24',
+      },
+      {
+        indexed: false,
+        internalType: 'Trade',
+        name: 'trade',
+        type: 'uint256',
+      },
+      {
+        indexed: false,
+        internalType: 'uint256',
+        name: 'otcFee',
+        type: 'uint256',
+      },
+    ],
+    name: 'OTCTradeExecuted',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      {
+        indexed: false,
+        internalType: 'address',
+        name: 'validator',
+        type: 'address',
+      },
+      {
+        indexed: false,
+        internalType: 'bool',
+        name: 'isValidator',
+        type: 'bool',
+      },
+    ],
+    name: 'OTCTradeValidatorUpdated',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      {
+        indexed: true,
+        internalType: 'MarketAcc',
         name: 'user',
         type: 'bytes26',
       },
@@ -1509,6 +1565,132 @@ export const iRouterAbi = [
   {
     inputs: [
       {
+        components: [
+          {
+            components: [
+              {
+                internalType: 'MarketId',
+                name: 'marketId',
+                type: 'uint24',
+              },
+              {
+                internalType: 'int128',
+                name: 'signedSize',
+                type: 'int128',
+              },
+              {
+                internalType: 'int128',
+                name: 'rate',
+                type: 'int128',
+              },
+              {
+                internalType: 'address',
+                name: 'maker',
+                type: 'address',
+              },
+              {
+                internalType: 'address',
+                name: 'taker',
+                type: 'address',
+              },
+              {
+                internalType: 'uint256',
+                name: 'salt',
+                type: 'uint256',
+              },
+            ],
+            internalType: 'struct IRouterEventsAndTypes.OTCTradeReq',
+            name: 'trade',
+            type: 'tuple',
+          },
+          {
+            internalType: 'bytes',
+            name: 'execParams',
+            type: 'bytes',
+          },
+          {
+            components: [
+              {
+                internalType: 'uint8',
+                name: 'accountId',
+                type: 'uint8',
+              },
+              {
+                internalType: 'bool',
+                name: 'cross',
+                type: 'bool',
+              },
+              {
+                internalType: 'uint64',
+                name: 'expiry',
+                type: 'uint64',
+              },
+              {
+                internalType: 'bytes',
+                name: 'signature',
+                type: 'bytes',
+              },
+            ],
+            internalType: 'struct IRouterEventsAndTypes.AcceptOTCTradeData',
+            name: 'makerData',
+            type: 'tuple',
+          },
+          {
+            components: [
+              {
+                internalType: 'uint8',
+                name: 'accountId',
+                type: 'uint8',
+              },
+              {
+                internalType: 'bool',
+                name: 'cross',
+                type: 'bool',
+              },
+              {
+                internalType: 'uint64',
+                name: 'expiry',
+                type: 'uint64',
+              },
+              {
+                internalType: 'bytes',
+                name: 'signature',
+                type: 'bytes',
+              },
+            ],
+            internalType: 'struct IRouterEventsAndTypes.AcceptOTCTradeData',
+            name: 'takerData',
+            type: 'tuple',
+          },
+          {
+            internalType: 'address',
+            name: 'validator',
+            type: 'address',
+          },
+          {
+            internalType: 'uint64',
+            name: 'execMsgExpiry',
+            type: 'uint64',
+          },
+          {
+            internalType: 'bytes',
+            name: 'execSig',
+            type: 'bytes',
+          },
+        ],
+        internalType: 'struct IRouterEventsAndTypes.ExecuteOTCTradeReq',
+        name: 'req',
+        type: 'tuple',
+      },
+    ],
+    name: 'executeOTCTrade',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [
+      {
         internalType: 'string',
         name: 'eip712Name',
         type: 'string',
@@ -1595,6 +1777,44 @@ export const iRouterAbi = [
       },
     ],
     name: 'isIntentExecuted',
+    outputs: [
+      {
+        internalType: 'bool',
+        name: '',
+        type: 'bool',
+      },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [
+      {
+        internalType: 'bytes32',
+        name: 'tradeHash',
+        type: 'bytes32',
+      },
+    ],
+    name: 'isOTCTradeExecuted',
+    outputs: [
+      {
+        internalType: 'bool',
+        name: '',
+        type: 'bool',
+      },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [
+      {
+        internalType: 'address',
+        name: 'validator',
+        type: 'address',
+      },
+    ],
+    name: 'isOTCTradeValidator',
     outputs: [
       {
         internalType: 'bool',
@@ -2140,6 +2360,24 @@ export const iRouterAbi = [
       },
     ],
     name: 'setNumTicksToTryAtOnce',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [
+      {
+        internalType: 'address',
+        name: 'validator',
+        type: 'address',
+      },
+      {
+        internalType: 'bool',
+        name: 'isValidator',
+        type: 'bool',
+      },
+    ],
+    name: 'setOTCTradeValidator',
     outputs: [],
     stateMutability: 'nonpayable',
     type: 'function',

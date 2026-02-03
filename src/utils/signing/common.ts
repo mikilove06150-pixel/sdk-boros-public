@@ -1,14 +1,6 @@
-import { Hex, encodeAbiParameters, keccak256, parseAbiParameters } from 'viem';
+import { Address, Hex, encodeAbiParameters, keccak256, parseAbiParameters } from 'viem';
 import { CHAIN_ID, getRouterAddress } from '../../addresses';
 import { Account, MarketId, Side, TimeInForce } from '../../types';
-
-export const PENDLE_BOROS_ROUTER_DOMAIN = () =>
-  ({
-    name: 'Pendle Boros Router',
-    version: '1.0',
-    chainId: BigInt(CHAIN_ID),
-    verifyingContract: getRouterAddress(),
-  }) as const;
 
 export const EIP712_DOMAIN_TYPES = [
   { name: 'name', type: 'string' },
@@ -16,6 +8,18 @@ export const EIP712_DOMAIN_TYPES = [
   { name: 'chainId', type: 'uint256' },
   { name: 'verifyingContract', type: 'address' },
 ] as const;
+
+export function createPendleBorosRouterDomain(routerAddress?: Address, chainId?: number) {
+  return {
+    name: 'Pendle Boros Router',
+    version: '1.0',
+    chainId: BigInt(chainId ?? CHAIN_ID),
+    verifyingContract: routerAddress ?? getRouterAddress(),
+  } as const;
+}
+
+// @deprecated: Use createPendleBorosRouterDomain instead
+export const PENDLE_BOROS_ROUTER_DOMAIN = () => createPendleBorosRouterDomain();
 
 function getSecureRandomValues(length: number): Uint8Array {
   const randomBytes = new Uint8Array(length);

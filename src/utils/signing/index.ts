@@ -9,7 +9,31 @@ export {
   signWithAgent,
   type SignedAgentExecution,
 } from './agent';
-export { hashStopOrderRequest } from './common';
+export { createPendleBorosRouterDomain, EIP712_DOMAIN_TYPES, hashStopOrderRequest } from './common';
+export {
+  type OTCTradeReq,
+  type AcceptOTCTradeMessage,
+  type ApproveOTCTradeMessage,
+  type ExecuteOTCTradeMessage,
+  type CancelOTCTradeMessage,
+  OTC_TRADE_REQ_TYPEHASH,
+  ACCEPT_OTC_TRADE_MESSAGE_TYPEHASH,
+  APPROVE_OTC_TRADE_MESSAGE_TYPEHASH,
+  EXECUTE_OTC_TRADE_MESSAGE_TYPEHASH,
+  CANCEL_OTC_TRADE_MESSAGE_TYPEHASH,
+  OTC_TRADE_REQ_TYPES,
+  ACCEPT_OTC_TRADE_MESSAGE_TYPES,
+  APPROVE_OTC_TRADE_MESSAGE_TYPES,
+  EXECUTE_OTC_TRADE_MESSAGE_TYPES,
+  CANCEL_OTC_TRADE_MESSAGE_TYPES,
+  hashOTCTradeReq,
+  hashAcceptOTCTradeMessage,
+  hashApproveOTCTradeMessage,
+  hashExecuteOTCTradeMessage,
+  hashCancelOTCTradeMessage,
+  signAcceptOTCTradeMessage,
+  signCancelOTCTradeMessage,
+} from './otc';
 export {
   signApproveAgentMessage,
   signDepositFromBoxMessage,
