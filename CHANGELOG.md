@@ -1,5 +1,11 @@
 # @pendle/sdk-boros
 
+## 1.1.21
+
+### Patch Changes
+
+- ec4e637: Utilities for OTC trade
+
 ## 1.1.20
 
 ### Patch Changes
