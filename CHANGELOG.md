@@ -1,5 +1,11 @@
 # @pendle/sdk-boros
 
+## 1.1.22
+
+### Patch Changes
+
+- 2be3a6f: Function to calculate max deviation calculation
+
 ## 1.1.21
 
 ### Patch Changes
