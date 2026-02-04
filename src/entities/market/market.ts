@@ -1,4 +1,4 @@
-import { FixedX18 } from '@pendle/boros-offchain-math';
+import { FixedX18, getRateAtTick } from '@pendle/boros-offchain-math';
 
 const BUFFERED_ORDER_SIZE_BY_EXACT_INITIAL_MARGIN_RATIO = FixedX18.fromNumber(0.001); // 0.1%
 const SECONDS_PER_YEARS = 3600 * 24 * 365;
@@ -141,4 +141,29 @@ export function getLongYieldAprFixedX18({
     .divDown(FixedX18.fromNumber(leverage ?? 1));
 
   return profitOf1YU.divDown(marginOf1YU);
+}
+
+/**
+ *
+ * maxDeviation = factor * max(iThresh, absMarkApr)
+ * @param maxRateDeviationFactorBase1e4
+ * @param markApr
+ * @param k_iTickThresh
+ * @param tickStep
+ * @returns
+ * The maximum deviation of a market trade
+ */
+export function getMaxRateDeviation(
+  maxRateDeviationFactorBase1e4: number,
+  markApr: number,
+  k_iTickThresh: number,
+  tickStep: number
+): number {
+  // convert from k_iTickThresh to rate
+  const iTickThresh = getRateAtTick(BigInt(k_iTickThresh), BigInt(tickStep));
+  const maxRateDeviationFactor = maxRateDeviationFactorBase1e4 / 10000;
+  const maxDeviation = maxRateDeviationFactor * Math.max(iTickThresh.toNumber(), Math.abs(markApr));
+
+  // round to 3 decimal place
+  return Math.floor(maxDeviation * 1000) / 1000;
 }
