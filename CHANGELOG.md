@@ -1,5 +1,11 @@
 # @pendle/sdk-boros
 
+## 1.1.23
+
+### Patch Changes
+
+- 53e7a04: OTC
+
 ## 1.1.22
 
 ### Patch Changes
