@@ -1,5 +1,11 @@
 # @pendle/sdk-boros
 
+## 1.1.24
+
+### Patch Changes
+
+- 89d9c1d: OTC salt
+
 ## 1.1.23
 
 ### Patch Changes
