@@ -1,5 +1,11 @@
 # @pendle/sdk-boros
 
+## 1.1.25
+
+### Patch Changes
+
+- 138bfce: Adjustment for incentive range
+
 ## 1.1.24
 
 ### Patch Changes
