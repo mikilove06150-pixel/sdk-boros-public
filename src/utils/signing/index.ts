@@ -21,6 +21,7 @@ export {
   APPROVE_OTC_TRADE_MESSAGE_TYPES,
   EXECUTE_OTC_TRADE_MESSAGE_TYPES,
   CANCEL_OTC_TRADE_MESSAGE_TYPES,
+  generateOrderSalt,
   hashAcceptOTCTradeMessage,
   signAcceptOTCTradeMessage,
   signCancelOTCTradeMessage,

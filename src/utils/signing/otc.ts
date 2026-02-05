@@ -1,6 +1,12 @@
+import { randomBytes } from 'node:crypto';
 import { Address, Hex, WalletClient, hashTypedData } from 'viem';
 import { getUserAddressFromWalletClient } from '..';
 import { EIP712_DOMAIN_TYPES, createPendleBorosRouterDomain } from './common';
+
+export function generateOrderSalt(): bigint {
+  const saltBytes = randomBytes(32);
+  return BigInt(`0x${saltBytes.toString('hex')}`);
+}
 
 export const OTC_TRADE_REQ_TYPES = [
   { name: 'marketId', type: 'uint24' },
@@ -42,7 +48,7 @@ export interface OTCTradeReq {
   rate: bigint;
   maker: Address;
   taker: Address;
-  salt: bigint;
+  salt?: bigint;
 }
 
 export interface AcceptOTCTradeMessage {
@@ -71,6 +77,10 @@ export interface ExecuteOTCTradeMessage {
 }
 
 export function hashAcceptOTCTradeMessage(message: AcceptOTCTradeMessage, routerAddress?: Address): Hex {
+  const trade = {
+    ...message.trade,
+    salt: message.trade.salt ?? generateOrderSalt(),
+  };
   return hashTypedData({
     domain: createPendleBorosRouterDomain(routerAddress),
     types: {
@@ -80,7 +90,7 @@ export function hashAcceptOTCTradeMessage(message: AcceptOTCTradeMessage, router
     },
     primaryType: 'AcceptOTCTradeMessage',
     message: {
-      trade: message.trade,
+      trade,
       accountId: message.accountId,
       cross: message.cross,
       expiry: message.expiry,
@@ -93,6 +103,10 @@ export async function signAcceptOTCTradeMessage(
   message: AcceptOTCTradeMessage
 ): Promise<Hex> {
   const account = await getUserAddressFromWalletClient(walletClient);
+  const trade = {
+    ...message.trade,
+    salt: message.trade.salt ?? generateOrderSalt(),
+  };
 
   return walletClient.signTypedData({
     account: walletClient.account ?? account,
@@ -104,7 +118,7 @@ export async function signAcceptOTCTradeMessage(
     },
     primaryType: 'AcceptOTCTradeMessage',
     message: {
-      trade: message.trade,
+      trade,
       accountId: message.accountId,
       cross: message.cross,
       expiry: message.expiry,
