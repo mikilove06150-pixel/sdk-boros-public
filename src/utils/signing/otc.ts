@@ -1,32 +1,6 @@
-import { Address, Hex, WalletClient, encodeAbiParameters, hashTypedData, keccak256, parseAbiParameters } from 'viem';
+import { Address, Hex, WalletClient, hashTypedData } from 'viem';
 import { getUserAddressFromWalletClient } from '..';
 import { EIP712_DOMAIN_TYPES, createPendleBorosRouterDomain } from './common';
-
-export const OTC_TRADE_REQ_TYPEHASH = keccak256(
-  new TextEncoder().encode(
-    'OTCTradeReq(uint24 marketId,int128 signedSize,int128 rate,address maker,address taker,uint256 salt)'
-  )
-);
-
-export const ACCEPT_OTC_TRADE_MESSAGE_TYPEHASH = keccak256(
-  new TextEncoder().encode(
-    'AcceptOTCTradeMessage(OTCTradeReq trade,uint8 accountId,bool cross,uint64 expiry)' +
-      'OTCTradeReq(uint24 marketId,int128 signedSize,int128 rate,address maker,address taker,uint256 salt)'
-  )
-);
-
-export const APPROVE_OTC_TRADE_MESSAGE_TYPEHASH = keccak256(
-  new TextEncoder().encode(
-    'ApproveOTCTradeMessage(OTCTradeReq trade,uint8 makerAccountId,bool makerCross,uint8 takerAccountId,bool takerCross,int256 minHRMaker,int256 minHRTaker,uint64 expiry)' +
-      'OTCTradeReq(uint24 marketId,int128 signedSize,int128 rate,address maker,address taker,uint256 salt)'
-  )
-);
-
-export const EXECUTE_OTC_TRADE_MESSAGE_TYPEHASH = keccak256(
-  new TextEncoder().encode(
-    'ExecuteOTCTradeMessage(bytes32 makerMsgHash,bytes32 takerMsgHash,bytes execParams,uint64 expiry)'
-  )
-);
 
 export const OTC_TRADE_REQ_TYPES = [
   { name: 'marketId', type: 'uint24' },
@@ -96,20 +70,6 @@ export interface ExecuteOTCTradeMessage {
   expiry: bigint;
 }
 
-export function hashOTCTradeReq(req: OTCTradeReq): Hex {
-  return keccak256(
-    encodeAbiParameters(parseAbiParameters('bytes32, uint24, int128, int128, address, address, uint256'), [
-      OTC_TRADE_REQ_TYPEHASH,
-      req.marketId,
-      req.signedSize,
-      req.rate,
-      req.maker,
-      req.taker,
-      req.salt,
-    ])
-  );
-}
-
 export function hashAcceptOTCTradeMessage(message: AcceptOTCTradeMessage, routerAddress?: Address): Hex {
   return hashTypedData({
     domain: createPendleBorosRouterDomain(routerAddress),
@@ -126,35 +86,6 @@ export function hashAcceptOTCTradeMessage(message: AcceptOTCTradeMessage, router
       expiry: message.expiry,
     },
   });
-}
-
-export function hashApproveOTCTradeMessage(message: ApproveOTCTradeMessage): Hex {
-  const tradeHash = hashOTCTradeReq(message.trade);
-  return keccak256(
-    encodeAbiParameters(parseAbiParameters('bytes32, bytes32, uint8, bool, uint8, bool, int256, int256, uint64'), [
-      APPROVE_OTC_TRADE_MESSAGE_TYPEHASH,
-      tradeHash,
-      message.makerAccountId,
-      message.makerCross,
-      message.takerAccountId,
-      message.takerCross,
-      message.minHRMaker,
-      message.minHRTaker,
-      message.expiry,
-    ])
-  );
-}
-
-export function hashExecuteOTCTradeMessage(message: ExecuteOTCTradeMessage): Hex {
-  return keccak256(
-    encodeAbiParameters(parseAbiParameters('bytes32, bytes32, bytes32, bytes32, uint64'), [
-      EXECUTE_OTC_TRADE_MESSAGE_TYPEHASH,
-      message.makerMsgHash,
-      message.takerMsgHash,
-      keccak256(message.execParams),
-      message.expiry,
-    ])
-  );
 }
 
 export async function signAcceptOTCTradeMessage(
@@ -181,20 +112,10 @@ export async function signAcceptOTCTradeMessage(
   });
 }
 
-export const CANCEL_OTC_TRADE_MESSAGE_TYPEHASH = keccak256(
-  new TextEncoder().encode('CancelOTCTradeMessage(bytes32 tradeId)')
-);
-
 export const CANCEL_OTC_TRADE_MESSAGE_TYPES = [{ name: 'tradeId', type: 'bytes32' }] as const;
 
 export interface CancelOTCTradeMessage {
   tradeId: Hex;
-}
-
-export function hashCancelOTCTradeMessage(message: CancelOTCTradeMessage): Hex {
-  return keccak256(
-    encodeAbiParameters(parseAbiParameters('bytes32, bytes32'), [CANCEL_OTC_TRADE_MESSAGE_TYPEHASH, message.tradeId])
-  );
 }
 
 export async function signCancelOTCTradeMessage(
