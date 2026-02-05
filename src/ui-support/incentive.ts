@@ -2,7 +2,7 @@ import { estimateTickForRate, FixedX18, getRateAtTick } from '@pendle/boros-offc
 import { getCurrentTimestamp } from '../common/time';
 
 const SWITCHING_INCENTIVE_TIMESTAMP = 1770336000;
-const INCENTIVE_RANGE_FACTOR = 0.25;
+const INCENTIVE_RANGE_FACTOR = 0.0375;
 
 export function calculateIncentiveRange(params: {
   midApr: number;
