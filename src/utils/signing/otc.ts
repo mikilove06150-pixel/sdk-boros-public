@@ -126,6 +126,38 @@ export async function signAcceptOTCTradeMessage(
   });
 }
 
+export async function signApproveOTCTradeMessage(
+  walletClient: WalletClient,
+  message: ApproveOTCTradeMessage
+): Promise<Hex> {
+  const account = await getUserAddressFromWalletClient(walletClient);
+  const trade = {
+    ...message.trade,
+    salt: message.trade.salt ?? 0n,
+  };
+
+  return walletClient.signTypedData({
+    account: walletClient.account ?? account,
+    domain: createPendleBorosRouterDomain(),
+    types: {
+      EIP712Domain: EIP712_DOMAIN_TYPES,
+      OTCTradeReq: OTC_TRADE_REQ_TYPES,
+      ApproveOTCTradeMessage: APPROVE_OTC_TRADE_MESSAGE_TYPES,
+    },
+    primaryType: 'ApproveOTCTradeMessage',
+    message: {
+      trade,
+      makerAccountId: message.makerAccountId,
+      makerCross: message.makerCross,
+      takerAccountId: message.takerAccountId,
+      takerCross: message.takerCross,
+      minHRMaker: message.minHRMaker,
+      minHRTaker: message.minHRTaker,
+      expiry: message.expiry,
+    },
+  });
+}
+
 export const CANCEL_OTC_TRADE_MESSAGE_TYPES = [{ name: 'tradeId', type: 'bytes32' }] as const;
 
 export interface CancelOTCTradeMessage {

@@ -24,6 +24,7 @@ export {
   generateOrderSalt,
   hashAcceptOTCTradeMessage,
   signAcceptOTCTradeMessage,
+  signApproveOTCTradeMessage,
   signCancelOTCTradeMessage,
 } from './otc';
 export {
