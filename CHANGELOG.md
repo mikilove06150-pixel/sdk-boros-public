@@ -1,5 +1,11 @@
 # @pendle/sdk-boros
 
+## 1.1.27
+
+### Patch Changes
+
+- 380acd5: OTC sign approve
+
 ## 1.1.26
 
 ### Patch Changes
