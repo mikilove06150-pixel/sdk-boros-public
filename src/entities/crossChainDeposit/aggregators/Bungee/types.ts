@@ -78,7 +78,7 @@ export type BungeeAutoRoute = {
       amount: string;
       feeInUsd: number;
       priceInUsd: number;
-    };
+    } | null;
   };
   quoteId: string;
   quoteExpiry: number;

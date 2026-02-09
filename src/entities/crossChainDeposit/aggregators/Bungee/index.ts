@@ -16,6 +16,7 @@ import {
   QuoteWithdrawParams,
 } from '../../AggregatorHelper';
 import { classifyAggregatorError } from '../../AggregatorHelperErrors';
+import { BOROS_PROCESSING_s, BUNGEE_LOGO_URI } from '../../constants';
 import { ensureCalldataHasBoxAddress, ensureDepositBoxAddress } from '../../helpers/utils';
 import { fromBungeeAddress, toBungeeAddress } from './address';
 import {
@@ -99,7 +100,7 @@ export class BungeeDepositResult implements AggregatorResult {
         {
           fromTokenAmount: createTokenAmountFromBungee(res.input.token, res.input.amount, res.input.priceInUsd),
           toTokenAmount: createTokenAmountFromBungee(route.output.token, route.output.amount, route.output.priceInUsd),
-          executionDuration: route.estimatedTime,
+          executionDuration: route.estimatedTime + BOROS_PROCESSING_s,
           feeCosts: route.routeDetails.routeFee
             ? [
                 {
@@ -120,10 +121,7 @@ export class BungeeDepositResult implements AggregatorResult {
           tool: {
             key: route.routeDetails.name.toLowerCase().replace(/\s+/g, '-'),
             name: route.routeDetails.name,
-            logoURI:
-              route.routeDetails.logoURI !== ''
-                ? route.routeDetails.logoURI
-                : 'https://storage.googleapis.com/pendle-v3/Bungee%20Logo%20Mark%20Yellow%20(1).svg',
+            logoURI: route.routeDetails.logoURI !== '' ? route.routeDetails.logoURI : BUNGEE_LOGO_URI,
           },
         },
       ],
@@ -218,7 +216,7 @@ export class BungeeWithdrawResult implements AggregatorResult {
           tool: {
             key: route.routeDetails.name.toLowerCase().replace(/\s+/g, '-'),
             name: route.routeDetails.name,
-            logoURI: route.routeDetails.logoURI,
+            logoURI: route.routeDetails.logoURI !== '' ? route.routeDetails.logoURI : BUNGEE_LOGO_URI,
           },
         },
       ],
