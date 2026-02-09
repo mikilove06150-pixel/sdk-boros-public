@@ -4,6 +4,7 @@ import { QuoteBscBridgeV2Dto, QuoteWithdrawBscDto } from '../../backend/secrettu
 import { PendleSwapDtoV2 } from '../../backend/secrettune/PendleV2SDK';
 import { PendleSdkError, PendleSdkErrorParams } from '../../errors/PendleSdkError';
 import { AggregatorName, QuoteDepositParams, QuoteWithdrawParams } from './AggregatorHelper';
+import { BungeeQuoteRequest, BungeeStatusRequest } from './aggregators/Bungee/types';
 import {
   GetTokensRequest,
   LifiGetRouteStatusRequest,
@@ -24,6 +25,7 @@ export type AggregatorErrorCodeType = {
   [AggregatorName.LIFI]: number;
   [AggregatorName.PENDLE]: number;
   [AggregatorName.BOROS]: number;
+  [AggregatorName.BUNGEE]: number;
 };
 
 export type AggregatorRequestData = {
@@ -53,6 +55,15 @@ export type AggregatorRequestData = {
     getRouteStatus: Hex;
     getIntentStatus: string;
     prepareTransferCall: QuoteDepositParams;
+  };
+  [AggregatorName.BUNGEE]: {
+    getTokens: undefined;
+    quote: BungeeQuoteRequest;
+    quoteWithdraw: BungeeQuoteRequest;
+    assemble: undefined;
+    getRouteStatus: BungeeStatusRequest;
+    getIntentStatus: undefined;
+    prepareTransferCall: undefined;
   };
 };
 

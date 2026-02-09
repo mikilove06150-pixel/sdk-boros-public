@@ -15,6 +15,7 @@ import {
   QuoteDepositParams,
 } from './AggregatorHelper';
 import { BorosLzBridgeHelper } from './aggregators/Boros';
+import { BungeeAggregatorHelper } from './aggregators/Bungee';
 import { LifiAggregatorHelper } from './aggregators/Lifi';
 import { PendleSwapHelper } from './aggregators/Pendle';
 import { TokenHelper } from './helpers/TokenHelper';
@@ -27,6 +28,7 @@ export class Depositor {
   private readonly coreSdk: BorosCoreSdk;
 
   readonly lifiAggregatorHelper: LifiAggregatorHelper;
+  readonly bungeeAggregatorHelper: BungeeAggregatorHelper;
   readonly pendleSwapHelper: PendleSwapHelper;
   readonly borosLzBridgeHelper: BorosLzBridgeHelper;
 
@@ -37,6 +39,7 @@ export class Depositor {
     this.coreSdk = getCoreSdk();
     this.depositBoxFactoryContract = this.contractsFactory.getDepositBoxFactoryContract(getDepositBoxFactoryAddress());
     this.lifiAggregatorHelper = new LifiAggregatorHelper(this.depositBoxFactoryContract);
+    this.bungeeAggregatorHelper = new BungeeAggregatorHelper(this.depositBoxFactoryContract);
     this.pendleSwapHelper = new PendleSwapHelper(
       getPendleV2Sdk(),
       this.coreSdk,
@@ -62,20 +65,20 @@ export class Depositor {
       if (fromChainId === bsc.id && isAddressEqual(fromToken, zeroAddress)) {
         return this.borosLzBridgeHelper;
       }
-      return this.lifiAggregatorHelper;
+      return this.bungeeAggregatorHelper;
     }
 
     if (isAddressEqual(toToken, hypeOftAddress)) {
       if (fromChainId === hyperEvm.id && isAddressEqual(fromToken, zeroAddress)) {
         return this.borosLzBridgeHelper;
       }
-      return this.lifiAggregatorHelper;
+      return this.bungeeAggregatorHelper;
     }
 
     if (fromChainId === arbitrum.id) {
       return this.pendleSwapHelper;
     }
-    return this.lifiAggregatorHelper;
+    return this.bungeeAggregatorHelper;
   }
 
   async getRoutes(params: QuoteDepositParams): Promise<AggregatorResult> {
@@ -99,6 +102,8 @@ export class Depositor {
     switch (aggregatorName) {
       case AggregatorName.LIFI:
         return this.lifiAggregatorHelper.getRouteStatus(txHash, options);
+      case AggregatorName.BUNGEE:
+        return this.bungeeAggregatorHelper.getRouteStatus(txHash, options);
       case AggregatorName.BOROS:
         return this.borosLzBridgeHelper.getRouteStatus(txHash);
       case AggregatorName.PENDLE:

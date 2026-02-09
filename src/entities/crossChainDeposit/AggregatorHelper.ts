@@ -96,6 +96,7 @@ export enum AggregatorName {
   LIFI = 'LIFI',
   PENDLE = 'PENDLE',
   BOROS = 'BOROS',
+  BUNGEE = 'BUNGEE',
 }
 
 export type AggregatorChain = {
