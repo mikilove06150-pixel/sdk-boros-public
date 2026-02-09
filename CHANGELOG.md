@@ -1,5 +1,12 @@
 # @pendle/sdk-boros
 
+## 1.1.28
+
+### Patch Changes
+
+- 1933d78: feat: bungee integration
+- 8cd18e4: fix: minor bungee fixes
+
 ## 1.1.27
 
 ### Patch Changes
