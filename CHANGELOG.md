@@ -1,5 +1,12 @@
 # @pendle/sdk-boros
 
+## 1.1.29
+
+### Patch Changes
+
+- 3fd2eb9: chore: add new api error
+- 651a22e: feat: add eip7702 incompatible api error
+
 ## 1.1.28
 
 ### Patch Changes
