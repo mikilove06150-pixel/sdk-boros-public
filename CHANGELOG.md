@@ -1,5 +1,11 @@
 # @pendle/sdk-boros
 
+## 1.1.30
+
+### Patch Changes
+
+- 8528511: OTC agent sign
+
 ## 1.1.29
 
 ### Patch Changes
