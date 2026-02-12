@@ -12,20 +12,20 @@ export {
 export { createPendleBorosRouterDomain, EIP712_DOMAIN_TYPES, hashStopOrderRequest } from './common';
 export {
   type OTCTradeReq,
-  type AcceptOTCTradeMessage,
+  type AcceptOTCFullMessage,
   type ApproveOTCTradeMessage,
   type ExecuteOTCTradeMessage,
   type CancelOTCTradeMessage,
   OTC_TRADE_REQ_TYPES,
-  ACCEPT_OTC_TRADE_MESSAGE_TYPES,
+  ACCEPT_OTC_FULL_MESSAGE_TYPES,
   APPROVE_OTC_TRADE_MESSAGE_TYPES,
   EXECUTE_OTC_TRADE_MESSAGE_TYPES,
   CANCEL_OTC_TRADE_MESSAGE_TYPES,
   generateOrderSalt,
-  hashAcceptOTCTradeMessage,
-  signAcceptOTCTradeMessage,
+  hashAcceptOTCFullMessage,
   signApproveOTCTradeMessage,
-  signCancelOTCTradeMessage,
+  signAcceptOTCFullMessageWithAgent,
+  signCancelOTCTradeMessageWithAgent,
 } from './otc';
 export {
   signApproveAgentMessage,
