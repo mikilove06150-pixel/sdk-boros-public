@@ -278,7 +278,7 @@ export class BungeeAggregatorHelper implements AggregatorHelper {
         enableManual: false,
         enableMultipleAutoRoutes: true,
         useInbox: true,
-        slippage: params.slippage,
+        slippage: params.slippage * 100, // Bungee uses percentage format (0.5 = 0.5%), SDK uses decimal (0.005 = 0.5%)
       };
 
       ensureDepositBoxAddress(callParams.userAddress, params.boxId, callParams.receiverAddress);
@@ -323,7 +323,7 @@ export class BungeeAggregatorHelper implements AggregatorHelper {
       enableManual: false,
       enableMultipleAutoRoutes: true,
       useInbox: true,
-      slippage: params.slippage,
+      slippage: params.slippage * 100, // Bungee uses percentage format (0.5 = 0.5%), SDK uses decimal (0.005 = 0.5%)
     };
 
     try {
