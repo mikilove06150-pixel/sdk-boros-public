@@ -1,5 +1,11 @@
 # @pendle/sdk-boros
 
+## 1.1.31
+
+### Patch Changes
+
+- 8d8b4b8: feat: fix bungee slippage format
+
 ## 1.1.30
 
 ### Patch Changes
