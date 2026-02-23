@@ -1,5 +1,11 @@
 # @pendle/sdk-boros
 
+## 1.1.32
+
+### Patch Changes
+
+- 7f2ed0c: otc
+
 ## 1.1.31
 
 ### Patch Changes
