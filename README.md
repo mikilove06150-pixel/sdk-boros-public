@@ -21,12 +21,7 @@ After that, you can refer to [SDK docs](documentation/SDK.docs.md) and [example]
 
 ## Installation
 
-To use the SDK, you can install it using yarn. Our SDK is yet to be published to npm, so you need to config private credentials to install it. Can have a look at [.yarnrc.yml](.yarnrc.yml) for more details.
-
 ```bash
-export PENDLE_SDK_BOROS_NPM_AUTH_TOKEN=<your-npm-auth-token>
-# config your .yarnrc.yml follow our .yarnrc.yml file
-# then install the package
 yarn add @pendle/sdk-boros
 ```
 
@@ -34,18 +29,21 @@ yarn add @pendle/sdk-boros
 ## Initialization
 
 ```typescript
-constructor(walletClient: WalletClient, root: Address, accountId: number)
+constructor(walletClient: WalletClient, root: Address, accountId: number, rpcUrls: string[], agent?: Agent)
 ```
 
-The Exchange class requires three parameters for initialization:
+The Exchange class requires the following parameters for initialization:
 
 - `walletClient`: A viem WalletClient instance for signing transactions
 - `root`: The wallet address (Address type from viem)
 - `accountId`: The numerical ID of the account to interact with
+- `rpcUrls`: Array of RPC endpoint URLs for blockchain interactions
+- `agent`: Optional Agent instance for transaction signing
 
 Example:
 ```typescript
 import { createWalletClient, http } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
 import { Exchange } from 'pendle-sdk-boros';
 
 const account = privateKeyToAccount(PRIVATE_KEY);
@@ -57,8 +55,9 @@ const walletClient = createWalletClient({
 
 const exchange = new Exchange(
   walletClient,
-  '0xYourWalletAddress',
-  0 // accountId
+  account.address,
+  0, // accountId
+  [RPC_URL]
 );
 ```
 
@@ -86,31 +85,30 @@ async function placeOrderExample() {
   const exchange = new Exchange(
     walletClient,
     account.address,
-    accountId
+    accountId,
+    [RPC_URL]
   );
-  
-  const agent = await Agent.create(walletClient);
-  
+
+  const { agent } = await Agent.create(walletClient);
+
   const approvalTx = await exchange.approveAgent(agent);
   console.log('Agent approved:', approvalTx);
   const tokenId = 0;
   const marketId = 0;
 
   const marketAcc = MarketAccLib.pack(account.address, accountId, tokenId, marketId)
-  
+
   const orderResult = await exchange.placeOrder({
     marketAcc: marketAcc,
-    marketAddress: '0xMarketAddress',
-    ammAddresses: ['0xAmmAddress1'],
+    marketId: marketId,
     side: Side.LONG,
     size: 100000000000000000000n, // 100 tokens with 18 decimals
     limitTick: 1000,
     tif: TimeInForce.GOOD_TIL_CANCELLED,
-    useOrderBook: true
   });
-  
+
   console.log('Order placed:', orderResult);
-  
+
   return orderResult;
 }
 
@@ -136,112 +134,100 @@ Places a new order on the exchange.
 
 Parameters:
 - `marketAcc`: Use MarketAccLib to pack
-- `marketAddress`: Address of the market
-- `ammAddresses`: Array of AMM addresses
+- `marketId`: ID of the market
 - `side`: Trade side (Enum: Side)
 - `size`: Order size as bigint
-- `limitTick`: The tick price limit
-- `tif`: Time-in-force setting enum (GOOD_TIL_CANCELLED = 0, IMMEDIATE_OR_CANCEL = 1, FILL_OR_KILL = 2, POST_ONLY = 3)
-- `useOrderBook`: Boolean indicating whether to use the order book
+- `limitTick`: Optional tick price limit
+- `slippage`: Optional slippage tolerance
+- `tif`: Time-in-force setting enum (GOOD_TIL_CANCELLED = 0, IMMEDIATE_OR_CANCEL = 1, FILL_OR_KILL = 2, ADD_LIQUIDITY_ONLY = 3, SOFT_ADD_LIQUIDITY_ONLY = 4)
+- `nonces`: Optional array of nonces
 
 Example:
 ```typescript
 const result = await exchange.placeOrder({
   marketAcc: '0xMarketAccHex',
-  marketAddress: '0xMarketAddress',
-  ammAddresses: ['0xAmmAddress1', '0xAmmAddress2'],
+  marketId: 0,
   side: Side.LONG,
   size: 100000000000000000000n, // 100 tokens with 18 decimals
   limitTick: 1000,
   tif: TimeInForce.GOOD_TIL_CANCELLED,
-  useOrderBook: true
 });
 ```
 
 ### Bulk Place Orders
 
+Multiple versions are available for bulk placing orders.
+
+#### bulkPlaceOrdersV5 (Recommended)
+
 ```typescript
-async bulkPlaceOrders(orderRequests: PlaceOrderParams[]): Promise<Array<{
-  executeResponse: any;
-  result: { order: any };
-}>>
+async bulkPlaceOrdersV5(request: BulkPlaceOrderV5Params): Promise<any>
 ```
 
-Places multiple orders in a single transaction.
+Supports mixed single and bulk order requests in a unified interface.
 
-Parameters:
-- `orderRequests`: Array of PlaceOrderParams objects
+Parameters (`BulkPlaceOrderV5Params`):
+- `orderRequests`: Array of `SingleOrderRequest | BulkOrderRequest` objects
+- `nonces`: Optional array of nonces
+
+`SingleOrderRequest` fields: `marketAcc`, `marketId`, `side`, `size`, `limitTick`, `tif`, `ammId?`, `slippage?`
+
+`BulkOrderRequest` fields: `cross`, `bulks` (array of `{ marketId, orders, cancelData }`), `slippage?`
 
 Example:
 ```typescript
-const results = await exchange.bulkPlaceOrders([
-  {
-    marketAcc: '0xMarketAccHex1',
-    marketAddress: '0xMarketAddress1',
-    ammAddresses: ['0xAmmAddress1'],
-    side: Side.LONG,
-    size: 100000000000000000000n,
-    limitTick: 1000,
-    tif: TimeInForce.GOOD_TIL_CANCELLED,
-    useOrderBook: true
-  },
-  {
-    marketAcc: '0xMarketAccHex2',
-    marketAddress: '0xMarketAddress2',
-    ammAddresses: ['0xAmmAddress2'],
-    side: Side.SHORT,
-    size: 50000000000000000000n,
-    limitTick: 950,
-    tif: TimeInForce.POST_ONLY,
-    useOrderBook: true
-  }
-]);
-```
+// Single order requests
+const results = await exchange.bulkPlaceOrdersV5({
+  orderRequests: [
+    {
+      marketAcc: '0xMarketAccHex',
+      marketId: 0,
+      side: Side.LONG,
+      size: 100000000000000000000n,
+      limitTick: 1000,
+      tif: TimeInForce.GOOD_TIL_CANCELLED,
+    },
+  ],
+});
 
-### Modify Order
-
-```typescript
-async modifyOrder(params: ModifyOrderParams): Promise<{
-  executeResponse: any;
-  result: { order: any };
-}>
-```
-
-Modifies an existing order.
-
-Parameters:
-- `orderId`: ID of the order to modify
-- `marketAcc`: Hexadecimal market account identifier
-- `marketAddress`: Address of the market
-- `size`: New order size as bigint
-- `limitTick`: New tick price limit
-- `tif`: New time-in-force setting
-
-Example:
-```typescript
-const result = await exchange.modifyOrder({
-  orderId: '123456789',
-  marketAcc: '0xMarketAccHex',
-  marketAddress: '0xMarketAddress',
-  size: 150000000000000000000n, // 150 tokens with 18 decimals
-  limitTick: 1050,
-  tif: TimeInForce.GOOD_TIL_CANCELLED
+// Bulk order request
+const results = await exchange.bulkPlaceOrdersV5({
+  orderRequests: [
+    {
+      cross: true,
+      bulks: [{
+        marketId: 0,
+        orders: {
+          tif: TimeInForce.GOOD_TIL_CANCELLED,
+          side: Side.LONG,
+          sizes: [1000000000000000000n, 2000000000000000000n],
+          limitTicks: [69, 89],
+        },
+        cancelData: { ids: [], isAll: false, isStrict: false },
+      }],
+    },
+  ],
 });
 ```
 
-### Bulk Modify Orders
+#### bulkPlaceOrdersV2
 
 ```typescript
-async bulkModifyOrder(orderRequests: ModifyOrderParams[]): Promise<Array<{
-  executeResponse: any;
-  result: { order: any };
-}>>
+async bulkPlaceOrdersV2(request: BulkPlaceOrderV2Params): Promise<any>
 ```
 
-Modifies multiple orders.
+Places multiple orders for the same market account.
 
-Parameters:
-- `orderRequests`: Array of ModifyOrderParams objects
+Parameters (`BulkPlaceOrderV2Params`):
+- `marketAcc`: Hex market account identifier
+- `marketId`: ID of the market
+- `sides`: Array of Side values
+- `sizes`: Array of order sizes as bigint
+- `limitTicks`: Array of tick price limits
+- `tif`: Time-in-force setting
+- `ammId`: Optional AMM ID
+- `slippage`: Optional slippage tolerance
+- `nonces`: Optional array of nonces
 
 ### Cancel Orders
 
@@ -255,17 +241,18 @@ async cancelOrders(params: CancelOrdersParams): Promise<{
 Cancels one or more orders.
 
 Parameters:
-- `marketAcc`: Use MarketAccLib to get
-- `marketAddress`: Address of the market
+- `marketAcc`: Use MarketAccLib to pack
+- `marketId`: ID of the market
 - `cancelAll`: Boolean indicating whether to cancel all orders
-- `orderIds`: Array of order IDs to cancel (used when cancelAll is false)
+- `orderIds`: Array of order ID strings to cancel (use empty array when cancelAll is true)
+- `nonces`: Optional array of nonces
 
 Example:
 ```typescript
 // Cancel specific orders
 const result = await exchange.cancelOrders({
   marketAcc: '0xMarketAccHex',
-  marketAddress: '0xMarketAddress',
+  marketId: 0,
   cancelAll: false,
   orderIds: ['123456789', '987654321']
 });
@@ -273,7 +260,7 @@ const result = await exchange.cancelOrders({
 // Cancel all orders
 const result = await exchange.cancelOrders({
   marketAcc: '0xMarketAccHex',
-  marketAddress: '0xMarketAddress',
+  marketId: 0,
   cancelAll: true,
   orderIds: []
 });
@@ -300,23 +287,40 @@ Parameters:
 ### Approve Agent
 
 ```typescript
-async approveAgent(agent?: Agent): Promise<any>
+async approveAgent(agent?: Agent, nonce?: bigint): Promise<any>
 ```
 
-Approves an agent for transaction signing.
+Approves an agent for transaction signing. The approval is valid for 7 days.
 
 Parameters:
-- `agent`: Optional Agent instance. If not provided, a new agent will be created.
+- `agent`: Optional Agent instance. If not provided, uses the instance agent or creates a new one.
+- `nonce`: Optional nonce for the approval transaction.
 
 Example:
 ```typescript
-// Approve a new agent
+// Approve a new agent (auto-creates one if none set)
 const agentApproval = await exchange.approveAgent();
 
 // Approve a specific agent
 import { Agent } from 'pendle-sdk-boros';
-const customAgent = await Agent.create(walletClient);
-const agentApproval = await exchange.approveAgent(customAgent.agent);
+const { agent } = await Agent.create(walletClient);
+const agentApproval = await exchange.approveAgent(agent);
+```
+
+### Set/Get Agent
+
+```typescript
+setAgent(agent: Agent): void
+getAgent(): Agent | undefined
+```
+
+Set or get the agent used for signing transactions.
+
+Example:
+```typescript
+const { agent } = await Agent.create(walletClient);
+exchange.setAgent(agent);
+const currentAgent = exchange.getAgent();
 ```
 
 ## Funds Management
@@ -327,19 +331,24 @@ const agentApproval = await exchange.approveAgent(customAgent.agent);
 async deposit(params: DepositParams): Promise<any>
 ```
 
-Deposits funds into the exchange.
+Deposits funds into the exchange. Handles ERC20 approval automatically.
 
 Parameters:
 - `userAddress`: Address of the user
-- `collateralAddress`: Address of the collateral token
+- `tokenId`: Token ID of the collateral
+- `tokenAddress`: Optional token contract address (auto-resolved from tokenId if not provided)
 - `amount`: Amount to deposit as bigint
+- `accountId`: Account ID to deposit into
+- `marketId`: Market ID to deposit into
 
 Example:
 ```typescript
 const receipt = await exchange.deposit({
   userAddress: '0xYourWalletAddress',
-  collateralAddress: '0xTokenAddress',
-  amount: 1000000000000000000n // 1 token with 18 decimals
+  tokenId: 0,
+  amount: 1000000000000000000n, // 1 token with 18 decimals
+  accountId: 0,
+  marketId: 0,
 });
 ```
 
@@ -353,14 +362,14 @@ Withdraws funds from the exchange.
 
 Parameters:
 - `userAddress`: Address of the user
-- `collateralAddress`: Address of the collateral token
+- `tokenId`: Token ID of the collateral
 - `amount`: Amount to withdraw as bigint
 
 Example:
 ```typescript
 const receipt = await exchange.withdraw({
   userAddress: '0xYourWalletAddress',
-  collateralAddress: '0xTokenAddress',
+  tokenId: 0,
   amount: 1000000000000000000n // 1 token with 18 decimals
 });
 ```
@@ -377,6 +386,7 @@ Parameters:
 - `marketId`: ID of the market
 - `isDeposit`: true if transferring from vault to marketId
 - `amount`: Amount to transfer as bigint
+- `nonces`: Optional array of nonces
 
 Example:
 ```typescript
@@ -399,28 +409,23 @@ Closes active positions.
 
 Parameters:
 - `marketAcc`: Hexadecimal market account identifier
-- `marketAddress`: Address of the market
-- `type`: Type of closing ("market" or "limit")
+- `marketId`: ID of the market
+- `side`: Trade side (Side enum)
 - `size`: Size to close as bigint
-- `rate`: Optional rate for limit closings
+- `limitTick`: Tick price limit
+- `tif`: Time-in-force setting (TimeInForce enum)
+- `slippage`: Optional slippage tolerance
+- `nonces`: Optional array of nonces
 
 Example:
 ```typescript
-// Close with market order
 const response = await exchange.closeActivePositions({
   marketAcc: '0xMarketAccHex',
-  marketAddress: '0xMarketAddress',
-  type: "market",
-  size: 100000000000000000000n // 100 tokens with 18 decimals
-});
-
-// Close with limit order
-const response = await exchange.closeActivePositions({
-  marketAcc: '0xMarketAccHex',
-  marketAddress: '0xMarketAddress',
-  type: "limit",
-  size: 100000000000000000000n,
-  rate: 0.05 // 5% rate
+  marketId: 0,
+  side: Side.LONG,
+  size: 100000000000000000000n, // 100 tokens with 18 decimals
+  limitTick: 1000,
+  tif: TimeInForce.IMMEDIATE_OR_CANCEL,
 });
 ```
 
@@ -436,7 +441,7 @@ Updates account settings.
 
 Parameters:
 - `marketAcc`: Hexadecimal market account identifier
-- `marketAddress`: Address of the market
+- `marketId`: ID of the market
 - `leverage`: Leverage value
 - `signature`: Signature as hexadecimal
 - `agent`: Agent address as hexadecimal
@@ -446,7 +451,7 @@ Example:
 ```typescript
 const response = await exchange.updateSettings({
   marketAcc: '0xMarketAccHex',
-  marketAddress: '0xMarketAddress',
+  marketId: 0,
   leverage: 5, // 5x leverage
   signature: '0xSignatureHex',
   agent: '0xAgentAddress',
@@ -459,7 +464,7 @@ const response = await exchange.updateSettings({
 ### Get Markets
 
 ```typescript
-async getMarkets(params: GetMarketsParams): Promise<any>
+async getMarkets(params?: GetMarketsParams): Promise<any>
 ```
 
 Retrieves market data.
@@ -487,13 +492,13 @@ async getOrderBook(params: GetOrderBookParams): Promise<any>
 Retrieves the order book for a market.
 
 Parameters:
-- `marketAddress`: Address of the market
+- `marketId`: ID of the market
 - `tickSize`: Tick size (0.00001, 0.0001, 0.001, 0.01, or 0.1)
 
 Example:
 ```typescript
 const orderBook = await exchange.getOrderBook({
-  marketAddress: '0xMarketAddress',
+  marketId: 0,
   tickSize: 0.001
 });
 ```
@@ -507,19 +512,24 @@ async getPnlLimitOrders(params: GetPnlLimitOrdersParams): Promise<any>
 Retrieves PnL (Profit and Loss) limit orders.
 
 Parameters:
+- `tokenId`: Token ID
+- `marketId`: ID of the market
+- `userAddress`: Optional user address (defaults to Exchange root)
+- `accountId`: Optional account ID (defaults to Exchange accountId)
 - `skip`: Optional number of records to skip
 - `limit`: Optional limit on the number of records
 - `isActive`: Optional filter for active orders
-- `marketAddress`: Optional filter for a specific market
 - `orderBy`: Optional field to order by ('timeClosed', 'positionSize', 'avgFixedApr', 'avgUnderlyingApr', 'pnl')
+- `fromContract`: Optional boolean to query directly from contract
 
 Example:
 ```typescript
 const pnlOrders = await exchange.getPnlLimitOrders({
+  tokenId: 0,
+  marketId: 0,
   skip: 0,
   limit: 10,
   isActive: true,
-  marketAddress: '0xMarketAddress',
   orderBy: 'pnl'
 });
 ```
@@ -527,58 +537,149 @@ const pnlOrders = await exchange.getPnlLimitOrders({
 ### Get Collaterals
 
 ```typescript
-async getCollaterals(): Promise<any>
+async getCollaterals(params: { userAddress?: Address; accountId?: number }): Promise<any>
 ```
 
-Retrieves collateral information for the current user and account.
-
-Example:
-```typescript
-const collaterals = await exchange.getCollaterals();
-```
-
-### Get Active Positions
-
-```typescript
-async getActivePositions(params: GetActivePositionsParams): Promise<any>
-```
-
-Retrieves active positions.
+Retrieves collateral information. Uses Exchange's root and accountId as defaults.
 
 Parameters:
-- `marketAddress`: Optional filter for a specific market
+- `userAddress`: Optional user address (defaults to Exchange root)
+- `accountId`: Optional account ID (defaults to Exchange accountId)
 
 Example:
 ```typescript
-// Get all active positions
-const allPositions = await exchange.getActivePositions({});
+const collaterals = await exchange.getCollaterals({});
 
-// Get active positions for a specific market
-const marketPositions = await exchange.getActivePositions({
-  marketAddress: '0xMarketAddress'
+// Or with explicit address
+const collaterals = await exchange.getCollaterals({
+  userAddress: '0xYourWalletAddress',
+  accountId: 0
 });
 ```
 
-### Get Closed Positions
+### Get User Positions
 
 ```typescript
-async getClosedPositions(params: GetClosedPositionsParams): Promise<any>
+async getUserPositions(params: GetPnlLimitOrdersParams): Promise<any>
 ```
 
-Retrieves closed positions.
+Retrieves user positions from on-chain data (both isolated and cross-market positions).
 
 Parameters:
-- `marketAddress`: Optional filter for a specific market
-- `skip`: Optional number of records to skip
-- `limit`: Optional limit on the number of records
-- `orderBy`: Optional field to order by ('timeClosed', 'positionSize', 'avgFixedApr', 'avgUnderlyingApr', 'pnl')
+- `tokenId`: Token ID
+- `marketId`: ID of the market
+- `userAddress`: Optional user address (defaults to Exchange root)
+- `accountId`: Optional account ID (defaults to Exchange accountId)
 
 Example:
-```typitten
-const closedPositions = await exchange.getClosedPositions({
-  marketAddress: '0xMarketAddress',
-  skip: 0,
-  limit: 10,
-  orderBy: 'timeClosed'
+```typescript
+const positions = await exchange.getUserPositions({
+  tokenId: 0,
+  marketId: 0,
+});
+```
+
+### Get Market Data
+
+```typescript
+async getMarketData(marketId: number): Promise<{
+  midApr: number;
+  impliedApr: number;
+  bestBidApr: number | undefined;
+  bestBidTick: number | undefined;
+  bestAskApr: number | undefined;
+  bestAskTick: number | undefined;
+  lastTradedApr: number;
+  markApr: number;
+  marketStatus: MarketStatus;
+}>
+```
+
+Retrieves detailed market data including APR and tick information.
+
+Example:
+```typescript
+const marketData = await exchange.getMarketData(0);
+console.log('Mid APR:', marketData.midApr);
+```
+
+### Get Gas Balance
+
+```typescript
+async getGasBalance(): Promise<number>
+```
+
+Returns the gas balance in USD for the current user.
+
+Example:
+```typescript
+const gasBalance = await exchange.getGasBalance();
+console.log('Gas balance (USD):', gasBalance);
+```
+
+### Pay Treasury
+
+```typescript
+async payTreasury(params: PayTreasuryParams): Promise<any>
+```
+
+Pays gas fees to the treasury.
+
+Parameters:
+- `isCross`: Whether this is a cross-market payment
+- `marketId`: ID of the market
+- `usdAmount`: Amount in USD to pay
+- `nonces`: Optional array of nonces
+
+Example:
+```typescript
+const result = await exchange.payTreasury({
+  isCross: true,
+  marketId: 0,
+  usdAmount: 1,
+});
+```
+
+### Enter/Exit Markets
+
+```typescript
+async enterMarkets(cross: boolean, marketIds: number[], nonces?: bigint[]): Promise<any>
+async exitMarkets(cross: boolean, marketIds: number[], nonces?: bigint[]): Promise<any>
+```
+
+Activate or deactivate markets.
+
+Example:
+```typescript
+await exchange.enterMarkets(true, [0, 1]);
+await exchange.exitMarkets(true, [0]);
+```
+
+### Get Assets
+
+```typescript
+async getAssets(): Promise<any>
+```
+
+Retrieves all available assets.
+
+Example:
+```typescript
+const assets = await exchange.getAssets();
+```
+
+### Get Cumulative PnL
+
+```typescript
+async getCumulativePnl(params: { marketAcc: MarketAcc; marketId: number }): Promise<any>
+```
+
+Retrieves cumulative PnL for a market account.
+
+Example:
+```typescript
+const pnl = await exchange.getCumulativePnl({
+  marketAcc: '0xMarketAccHex',
+  marketId: 0,
 });
 ```
